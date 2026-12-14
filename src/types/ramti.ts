@@ -49,6 +49,7 @@ export type NavTab =
   | 'graphs'
   | 'voice'
   | 'history'
+  | 'gmail'
   | 'settings';
 
 export type AppLanguage = 'en-US' | 'fil-PH';

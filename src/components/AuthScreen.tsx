@@ -17,7 +17,8 @@ import {
   Mail,
   User as UserIcon,
 } from 'lucide-react';
-import { auth } from '../firebase';
+import { auth, signInWithGoogleForGmail } from '../firebase';
+import { GoogleSignInButton } from './GoogleSignInButton';
 import { RamtiLogo } from './RamtiLogo';
 
 export type AuthMode = 'login' | 'register' | 'reset';
@@ -26,6 +27,7 @@ interface AuthScreenProps {
   initialMode: AuthMode;
   customLogoUrl: string | null;
   onBackToIntro: () => void;
+  onGoogleAuthenticated?: (accessToken: string) => void;
 }
 
 function mapFirebaseAuthError(err: unknown): string {
@@ -58,6 +60,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   initialMode,
   customLogoUrl,
   onBackToIntro,
+  onGoogleAuthenticated,
 }) => {
   const [mode, setMode] = useState<AuthMode>(initialMode);
   const [displayName, setDisplayName] = useState('');
@@ -66,6 +69,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -136,6 +140,20 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
       setError(mapFirebaseAuthError(err));
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    setError(null);
+    setNotice(null);
+    setGoogleLoading(true);
+    try {
+      const res = await signInWithGoogleForGmail();
+      onGoogleAuthenticated?.(res.accessToken);
+    } catch (err) {
+      setError(mapFirebaseAuthError(err));
+    } finally {
+      setGoogleLoading(false);
     }
   };
 
@@ -292,7 +310,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || googleLoading}
               className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-500 disabled:opacity-60 transition-colors cursor-pointer"
             >
               {loading && <Loader2 className="h-4 w-4 animate-spin" />}
@@ -303,6 +321,22 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
               </span>
             </button>
           </form>
+
+          {mode !== 'reset' && (
+            <div className="mt-5 space-y-3">
+              <div className="relative flex items-center justify-center text-[11px] text-slate-500">
+                <span className="h-px flex-1 bg-slate-800" />
+                <span className="px-3">or continue with Google &amp; Gmail</span>
+                <span className="h-px flex-1 bg-slate-800" />
+              </div>
+              <div className="flex justify-center">
+                <GoogleSignInButton
+                  onClick={() => void handleGoogleSignIn()}
+                  loading={googleLoading}
+                />
+              </div>
+            </div>
+          )}
 
           <div className="mt-6 pt-5 border-t border-slate-800 text-center text-xs text-slate-400">
             {mode === 'login' && (

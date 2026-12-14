@@ -4,6 +4,7 @@ import {
   Download,
   FileJson,
   History,
+  Mail,
   Play,
   Square,
   Trash2,
@@ -28,6 +29,7 @@ interface SessionHistoryViewProps {
   onStopRecording: () => Promise<void>;
   onLoadTelemetry: (sessionId: string) => Promise<TelemetrySample[]>;
   onDeleteSession: (sessionId: string) => Promise<void>;
+  onEmailSession?: (session: MonitoringSession) => void;
 }
 
 export const SessionHistoryView: React.FC<SessionHistoryViewProps> = ({
@@ -41,6 +43,7 @@ export const SessionHistoryView: React.FC<SessionHistoryViewProps> = ({
   onStopRecording,
   onLoadTelemetry,
   onDeleteSession,
+  onEmailSession,
 }) => {
   const [filter, setFilter] = useState<'all' | 'real' | 'demo'>('all');
   const [selectedSession, setSelectedSession] = useState<MonitoringSession | null>(null);
@@ -240,6 +243,16 @@ export const SessionHistoryView: React.FC<SessionHistoryViewProps> = ({
                       >
                         <Eye className="h-4 w-4" />
                       </button>
+                      {onEmailSession && (
+                        <button
+                          type="button"
+                          onClick={() => onEmailSession(sess)}
+                          className="p-2 rounded-lg text-slate-500 hover:text-blue-400 hover:bg-blue-500/10 transition-colors cursor-pointer"
+                          title="Send report via Gmail"
+                        >
+                          <Mail className="h-4 w-4" />
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => void exportSession(sess, 'csv')}

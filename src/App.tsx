@@ -9,6 +9,7 @@ import {
   History,
   LayoutDashboard,
   Loader2,
+  Mail,
   Maximize2,
   Mic,
   Minimize2,
@@ -17,7 +18,12 @@ import {
   Settings as SettingsIcon,
   SlidersHorizontal,
 } from 'lucide-react';
-import { auth } from './firebase';
+import {
+  auth,
+  clearCachedGmailAccessToken,
+  connectGmailToCurrentAccount,
+  getCachedGmailAccessToken,
+} from './firebase';
 import {
   appendTelemetryChunk,
   createVehicleProfile,
@@ -68,6 +74,7 @@ import {
 import { AuthMode, AuthScreen } from './components/AuthScreen';
 import { BluetoothConnectModal } from './components/BluetoothConnectModal';
 import { CockpitGauges } from './components/CockpitGauges';
+import { GmailComposeDraft, GmailWorkspaceView } from './components/GmailWorkspaceView';
 import { IntroPanel } from './components/IntroPanel';
 import { LiveCharts } from './components/LiveCharts';
 import { LiveDataGrid } from './components/LiveDataGrid';
@@ -86,6 +93,7 @@ const NAV_ITEMS: Array<{ id: NavTab; label: string; icon: React.ComponentType<{ 
   { id: 'graphs', label: 'Graphs', icon: Activity },
   { id: 'voice', label: 'Voice AI', icon: Mic },
   { id: 'history', label: 'History', icon: History },
+  { id: 'gmail', label: 'Gmail', icon: Mail },
   { id: 'settings', label: 'Settings', icon: SettingsIcon },
 ];
 
@@ -96,6 +104,12 @@ export default function App() {
   const [entryScreen, setEntryScreen] = useState<'intro' | 'auth'>('intro');
   const [authMode, setAuthMode] = useState<AuthMode>('login');
   const [customLogoUrl, setCustomLogoUrl] = useState<string | null>(() => getCustomBrandLogo());
+
+  // --- Gmail In-Memory OAuth Token State ---
+  const [gmailToken, setGmailToken] = useState<string | null>(() => getCachedGmailAccessToken());
+  const [gmailConnecting, setGmailConnecting] = useState(false);
+  const [gmailAuthNotice, setGmailAuthNotice] = useState<string | null>(null);
+  const [gmailDraft, setGmailDraft] = useState<GmailComposeDraft | null>(null);
 
   // --- Cloud-Backed State ---
   const [settings, setSettings] = useState<UserSettings | null>(null);
@@ -200,6 +214,8 @@ export default function App() {
           );
         }
       } else {
+        clearCachedGmailAccessToken();
+        setGmailToken(null);
         setSettings(null);
         setVehicles([]);
         setSessions([]);
@@ -783,8 +799,52 @@ export default function App() {
     setSessions((prev) => prev.filter((s) => s.id !== sessionId));
   };
 
+  const handleConnectGmail = async () => {
+    setGmailConnecting(true);
+    setGmailAuthNotice(null);
+    try {
+      const token = await connectGmailToCurrentAccount();
+      setGmailToken(token);
+    } catch (err) {
+      setGmailAuthNotice(
+        err instanceof Error
+          ? err.message
+          : 'Google sign-in was cancelled or blocked. Allow pop-ups and try again.',
+      );
+    } finally {
+      setGmailConnecting(false);
+    }
+  };
+
+  const handleEmailSessionReport = (sess: MonitoringSession) => {
+    const provenance = sess.mode === 'demo' ? 'DEMO SIMULATION' : 'REAL VEHICLE ECU';
+    const reportLines = [
+      'RAMTi AUTOSYNC — Vehicle Monitoring Report',
+      'Ruben AutoMotive Modern Technology Innovation',
+      '--------------------------------------------------',
+      `Vehicle: ${sess.vehicleLabel}`,
+      `Data Provenance: ${provenance}`,
+      `Session Duration: ${formatDuration(sess.durationSec)}`,
+      `Validated Samples: ${sess.sampleCount}`,
+      `Peak RPM: ${sess.maxRpm !== undefined ? `${Math.round(sess.maxRpm)} rpm` : 'N/A'}`,
+      `Peak Speed: ${sess.maxSpeedKmh !== undefined ? `${Math.round(sess.maxSpeedKmh)} km/h` : 'N/A'}`,
+      `Peak Coolant Temp: ${sess.maxCoolantC !== undefined ? `${Math.round(sess.maxCoolantC)} °C` : 'N/A'}`,
+      `Average Control Voltage: ${sess.avgVoltage !== undefined ? `${sess.avgVoltage.toFixed(2)} V` : 'N/A'}`,
+      `Supported PIDs: ${sess.supportedPids.join(', ') || 'None recorded'}`,
+    ];
+
+    setGmailDraft({
+      to: user?.email || '',
+      subject: `RAMTi AUTOSYNC Report — ${sess.vehicleLabel} (${provenance})`,
+      body: reportLines.join('\n'),
+    });
+    setActiveTab('gmail');
+  };
+
   const handleLogout = async () => {
     await handleDisconnect();
+    clearCachedGmailAccessToken();
+    setGmailToken(null);
     await signOut(auth);
     setEntryScreen('intro');
   };
@@ -828,6 +888,7 @@ export default function App() {
           initialMode={authMode}
           customLogoUrl={customLogoUrl}
           onBackToIntro={() => setEntryScreen('intro')}
+          onGoogleAuthenticated={(token) => setGmailToken(token)}
         />
         <OfflineIndicator />
       </>
@@ -1164,6 +1225,22 @@ export default function App() {
               onStopRecording={handleStopRecording}
               onLoadTelemetry={(sessionId) => loadSessionTelemetry(user.uid, sessionId)}
               onDeleteSession={handleDeleteSession}
+              onEmailSession={handleEmailSessionReport}
+            />
+          )}
+
+          {activeTab === 'gmail' && (
+            <GmailWorkspaceView
+              accessToken={gmailToken}
+              isConnecting={gmailConnecting}
+              authNotice={gmailAuthNotice}
+              initialDraft={gmailDraft}
+              onClearInitialDraft={() => setGmailDraft(null)}
+              onConnectGmail={handleConnectGmail}
+              onTokenExpired={() => {
+                clearCachedGmailAccessToken();
+                setGmailToken(null);
+              }}
             />
           )}
 
@@ -1190,7 +1267,7 @@ export default function App() {
       {/* Mobile Bottom Ergonomic Navigation Bar (<= 15% viewport height) */}
       <nav
         aria-label="Mobile Cockpit Navigation"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-[#0B1018]/95 backdrop-blur-md grid grid-cols-7 items-center h-16 px-1"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-[#0B1018]/95 backdrop-blur-md grid grid-cols-8 items-center h-16 px-1"
       >
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
@@ -1205,7 +1282,7 @@ export default function App() {
               }`}
             >
               <Icon className="h-4 w-4 shrink-0" />
-              <span className="text-[10px] font-medium truncate max-w-full px-0.5">
+              <span className="text-[9px] font-medium truncate max-w-full px-0.5">
                 {item.label}
               </span>
             </button>
