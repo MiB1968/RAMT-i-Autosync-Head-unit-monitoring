@@ -1,0 +1,297 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user account preferences and cockpit settings.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "language": {
+          "type": "string",
+          "enum": ["en-US", "fil-PH"]
+        },
+        "units": {
+          "type": "string",
+          "enum": ["metric", "imperial"]
+        },
+        "spokenWelcome": {
+          "type": "boolean"
+        },
+        "voiceEnabled": {
+          "type": "boolean"
+        },
+        "voiceRate": {
+          "type": "number"
+        },
+        "voicePitch": {
+          "type": "number"
+        },
+        "pollingIntervalMs": {
+          "type": "number"
+        },
+        "staleThresholdMs": {
+          "type": "number"
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["dark", "light"]
+        },
+        "activeVehicleId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "language",
+        "units",
+        "spokenWelcome",
+        "voiceEnabled",
+        "pollingIntervalMs",
+        "theme",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VehicleProfile": {
+      "title": "VehicleProfile",
+      "description": "User-registered vehicle configuration for OBD2 monitoring.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "userId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "manufacturer": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "year": {
+          "type": "number"
+        },
+        "engineType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "fuelType": {
+          "type": "string",
+          "enum": ["Gasoline", "Diesel", "Hybrid", "Plug-in Hybrid", "Flex Fuel", "LPG"]
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "supportedPids": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "manufacturer",
+        "model",
+        "year",
+        "engineType",
+        "fuelType",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MonitoringSession": {
+      "title": "MonitoringSession",
+      "description": "Validated vehicle or isolated demo monitoring session summary.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "userId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "vehicleId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "vehicleLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["real", "demo"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "completed"]
+        },
+        "durationSec": {
+          "type": "number"
+        },
+        "sampleCount": {
+          "type": "number"
+        },
+        "supportedPids": {
+          "type": "array"
+        },
+        "maxRpm": {
+          "type": "number"
+        },
+        "maxSpeedKmh": {
+          "type": "number"
+        },
+        "maxCoolantC": {
+          "type": "number"
+        },
+        "avgVoltage": {
+          "type": "number"
+        },
+        "avgLoadPct": {
+          "type": "number"
+        },
+        "startedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "endedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "vehicleId",
+        "vehicleLabel",
+        "mode",
+        "status",
+        "durationSec",
+        "sampleCount",
+        "supportedPids",
+        "startedAt",
+        "updatedAt"
+      ]
+    },
+    "TelemetryChunk": {
+      "title": "TelemetryChunk",
+      "description": "Bounded batch of validated timestamped OBD2 telemetry samples for a session.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "userId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "sessionId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "seq": {
+          "type": "number"
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["real", "demo"]
+        },
+        "sampleCount": {
+          "type": "number"
+        },
+        "samples": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "sessionId",
+        "seq",
+        "mode",
+        "sampleCount",
+        "samples",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only user profile and cockpit preferences."
+    },
+    "/users/{userId}/vehicles/{vehicleId}": {
+      "schema": { "$ref": "#/entities/VehicleProfile" },
+      "description": "Owner-only registered vehicle profiles."
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/MonitoringSession" },
+      "description": "Owner-only monitoring session metadata (real ECU or isolated demo)."
+    },
+    "/users/{userId}/sessions/{sessionId}/chunks/{chunkId}": {
+      "schema": { "$ref": "#/entities/TelemetryChunk" },
+      "description": "Bounded telemetry sample batches belonging to a monitoring session."
+    }
+  }
+}

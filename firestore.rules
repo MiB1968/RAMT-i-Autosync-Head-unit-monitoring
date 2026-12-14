@@ -1,0 +1,242 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Hardened Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'email', 'displayName', 'language', 'units',
+          'spokenWelcome', 'voiceEnabled', 'pollingIntervalMs', 'theme',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'language', 'units',
+          'spokenWelcome', 'voiceEnabled', 'voiceRate', 'voicePitch',
+          'pollingIntervalMs', 'staleThresholdMs', 'theme', 'activeVehicleId',
+          'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.language is string && data.language in ['en-US', 'fil-PH']
+        && data.units is string && data.units in ['metric', 'imperial']
+        && data.spokenWelcome is bool
+        && data.voiceEnabled is bool
+        && (!('voiceRate' in data) || (data.voiceRate is number && data.voiceRate >= 0.5 && data.voiceRate <= 2.0))
+        && (!('voicePitch' in data) || (data.voicePitch is number && data.voicePitch >= 0.5 && data.voicePitch <= 2.0))
+        && data.pollingIntervalMs is number && data.pollingIntervalMs >= 150 && data.pollingIntervalMs <= 10000
+        && (!('staleThresholdMs' in data) || (data.staleThresholdMs is number && data.staleThresholdMs >= 1000 && data.staleThresholdMs <= 30000))
+        && data.theme is string && data.theme in ['dark', 'light']
+        && (!('activeVehicleId' in data) || (data.activeVehicleId is string && data.activeVehicleId.size() <= 128))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVehicleProfile(data, userId, vehicleId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'manufacturer', 'model', 'year',
+          'engineType', 'fuelType', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'manufacturer', 'model', 'year',
+          'engineType', 'fuelType', 'notes', 'supportedPids',
+          'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == vehicleId && isValidId(data.id)
+        && data.userId is string && data.userId == userId && isValidId(data.userId)
+        && data.manufacturer is string && data.manufacturer.size() >= 1 && data.manufacturer.size() <= 60
+        && data.model is string && data.model.size() >= 1 && data.model.size() <= 60
+        && data.year is number && data.year >= 1996 && data.year <= 2035
+        && data.engineType is string && data.engineType.size() >= 1 && data.engineType.size() <= 80
+        && data.fuelType is string && data.fuelType in ['Gasoline', 'Diesel', 'Hybrid', 'Plug-in Hybrid', 'Flex Fuel', 'LPG']
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 300))
+        && (!('supportedPids' in data) || (
+          data.supportedPids is list
+          && data.supportedPids.size() <= 64
+          && (data.supportedPids.size() == 0 || data.supportedPids[0] is string)
+        ))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMonitoringSession(data, userId, sessionId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'vehicleId', 'vehicleLabel', 'mode', 'status',
+          'durationSec', 'sampleCount', 'supportedPids', 'startedAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'vehicleId', 'vehicleLabel', 'mode', 'status',
+          'durationSec', 'sampleCount', 'supportedPids',
+          'maxRpm', 'maxSpeedKmh', 'maxCoolantC', 'avgVoltage', 'avgLoadPct',
+          'startedAt', 'endedAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == sessionId && isValidId(data.id)
+        && data.userId is string && data.userId == userId && isValidId(data.userId)
+        && data.vehicleId is string && isValidId(data.vehicleId)
+        && data.vehicleLabel is string && data.vehicleLabel.size() >= 1 && data.vehicleLabel.size() <= 140
+        && data.mode is string && data.mode in ['real', 'demo']
+        && data.status is string && data.status in ['active', 'completed']
+        && data.durationSec is number && data.durationSec >= 0 && data.durationSec <= 864000
+        && data.sampleCount is number && data.sampleCount >= 0 && data.sampleCount <= 1000000
+        && data.supportedPids is list
+        && data.supportedPids.size() <= 64
+        && (data.supportedPids.size() == 0 || data.supportedPids[0] is string)
+        && (!('maxRpm' in data) || (data.maxRpm is number && data.maxRpm >= 0 && data.maxRpm <= 20000))
+        && (!('maxSpeedKmh' in data) || (data.maxSpeedKmh is number && data.maxSpeedKmh >= 0 && data.maxSpeedKmh <= 500))
+        && (!('maxCoolantC' in data) || (data.maxCoolantC is number && data.maxCoolantC >= -60 && data.maxCoolantC <= 250))
+        && (!('avgVoltage' in data) || (data.avgVoltage is number && data.avgVoltage >= 0 && data.avgVoltage <= 48))
+        && (!('avgLoadPct' in data) || (data.avgLoadPct is number && data.avgLoadPct >= 0 && data.avgLoadPct <= 100))
+        && data.startedAt is timestamp
+        && (!('endedAt' in data) || data.endedAt is timestamp)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTelemetryChunk(data, userId, sessionId, chunkId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'sessionId', 'seq', 'mode', 'sampleCount', 'samples', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'sessionId', 'seq', 'mode', 'sampleCount', 'samples', 'createdAt'
+        ])
+        && data.id is string && data.id == chunkId && isValidId(data.id)
+        && data.userId is string && data.userId == userId && isValidId(data.userId)
+        && data.sessionId is string && data.sessionId == sessionId && isValidId(data.sessionId)
+        && data.seq is number && data.seq >= 0 && data.seq <= 100000
+        && data.mode is string && data.mode in ['real', 'demo']
+        && data.sampleCount is number && data.sampleCount >= 1 && data.sampleCount <= 100
+        && data.samples is list && data.samples.size() >= 1 && data.samples.size() <= 100
+        && data.sampleCount == data.samples.size()
+        && data.samples[0] is map
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      // Strictly owner-only PII access; no list queries permitted on /users
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'email', 'language', 'units', 'spokenWelcome',
+          'voiceEnabled', 'voiceRate', 'voicePitch', 'pollingIntervalMs',
+          'staleThresholdMs', 'theme', 'activeVehicleId', 'updatedAt'
+        ]);
+      allow delete: if false;
+
+      match /vehicles/{vehicleId} {
+        allow get: if isOwner(userId) && isValidId(vehicleId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(vehicleId)
+          && isValidVehicleProfile(incoming(), userId, vehicleId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId)
+          && isValidId(vehicleId)
+          && isValidVehicleProfile(incoming(), userId, vehicleId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'manufacturer', 'model', 'year', 'engineType',
+            'fuelType', 'notes', 'supportedPids', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(vehicleId);
+      }
+
+      match /sessions/{sessionId} {
+        allow get: if isOwner(userId) && isValidId(sessionId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(sessionId)
+          && isValidMonitoringSession(incoming(), userId, sessionId)
+          && incoming().status == 'active'
+          && incoming().startedAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId)/vehicles/$(incoming().vehicleId));
+        allow update: if isOwner(userId)
+          && isValidId(sessionId)
+          && isValidMonitoringSession(incoming(), userId, sessionId)
+          && existing().status == 'active'
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().vehicleId == existing().vehicleId
+          && incoming().mode == existing().mode
+          && incoming().startedAt == existing().startedAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action 1: Progress update while session is active
+            (incoming().status == 'active'
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'durationSec', 'sampleCount', 'supportedPids',
+                'maxRpm', 'maxSpeedKmh', 'maxCoolantC', 'avgVoltage', 'avgLoadPct',
+                'updatedAt'
+              ]))
+            ||
+            // Action 2: Complete session (terminal state transition)
+            (incoming().status == 'completed'
+              && 'endedAt' in incoming()
+              && incoming().endedAt == request.time
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'status', 'durationSec', 'sampleCount', 'supportedPids',
+                'maxRpm', 'maxSpeedKmh', 'maxCoolantC', 'avgVoltage', 'avgLoadPct',
+                'endedAt', 'updatedAt'
+              ]))
+          );
+        allow delete: if isOwner(userId) && isValidId(sessionId);
+
+        match /chunks/{chunkId} {
+          allow get: if isOwner(userId) && isValidId(sessionId) && isValidId(chunkId);
+          allow list: if isOwner(userId) && isValidId(sessionId) && resource.data.userId == request.auth.uid;
+          allow create: if isOwner(userId)
+            && isValidId(sessionId)
+            && isValidId(chunkId)
+            && isValidTelemetryChunk(incoming(), userId, sessionId, chunkId)
+            && incoming().createdAt == request.time
+            && get(/databases/$(database)/documents/users/$(userId)/sessions/$(sessionId)).data.status == 'active'
+            && get(/databases/$(database)/documents/users/$(userId)/sessions/$(sessionId)).data.mode == incoming().mode;
+          allow update: if false;
+          allow delete: if isOwner(userId) && isValidId(sessionId) && isValidId(chunkId);
+        }
+      }
+    }
+  }
+}

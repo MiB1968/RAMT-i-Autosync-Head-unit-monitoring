@@ -1,0 +1,6 @@
+{
+  "name": "RAMTi AUTOSYNC",
+  "description": "Intelligent Automotive Live Monitoring Dashboard — Ruben AutoMotive Modern Technology Innovation",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
