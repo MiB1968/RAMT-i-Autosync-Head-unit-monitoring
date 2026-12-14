@@ -1,13 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { LucideIcon } from 'lucide-react';
 import { onAuthStateChanged, signOut, User } from 'firebase/auth';
 import {
   Activity,
   Bluetooth,
+  Calendar,
   Car,
   FlaskConical,
   Gauge,
   History,
   LayoutDashboard,
+  LayoutGrid,
   Loader2,
   Mail,
   Maximize2,
@@ -15,6 +18,7 @@ import {
   Minimize2,
   Pause,
   Play,
+  Rows3,
   Settings as SettingsIcon,
   SlidersHorizontal,
 } from 'lucide-react';
@@ -46,6 +50,7 @@ import { BleObd2Manager } from './services/obd2/bleAdapterManager';
 import { DEMO_SUPPORTED_PIDS, DemoTelemetrySimulator } from './services/obd2/demoSimulator';
 import {
   ALL_PIDS,
+  convertMetricValue,
   createInitialReadings,
   EXTENDED_PIDS,
   formatDuration,
@@ -73,6 +78,7 @@ import {
 } from './types/ramti';
 import { AuthMode, AuthScreen } from './components/AuthScreen';
 import { BluetoothConnectModal } from './components/BluetoothConnectModal';
+import { CalendarWorkspaceView } from './components/CalendarWorkspaceView';
 import { CockpitGauges } from './components/CockpitGauges';
 import { GmailComposeDraft, GmailWorkspaceView } from './components/GmailWorkspaceView';
 import { IntroPanel } from './components/IntroPanel';
@@ -85,8 +91,25 @@ import { SessionHistoryView } from './components/SessionHistoryView';
 import { SettingsView } from './components/SettingsView';
 import { VehicleManagerView } from './components/VehicleManagerView';
 import { VoiceAssistantView } from './components/VoiceAssistantView';
+import {
+  applyTheme,
+  Button,
+  Card,
+  cn,
+  getSavedDensity,
+  getSavedThemeSkin,
+  saveDensity,
+  saveThemeSkin,
+  SectionHeader,
+  StatTile,
+  StatusPill,
+  TabBar,
+  THEMES,
+  type CockpitDensity,
+  type ThemeId,
+} from './ui';
 
-const NAV_ITEMS: Array<{ id: NavTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
+const NAV_ITEMS: Array<{ id: NavTab; label: string; icon: LucideIcon }> = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'vehicle', label: 'Vehicle', icon: Car },
   { id: 'live-data', label: 'Live Data', icon: Gauge },
@@ -94,6 +117,7 @@ const NAV_ITEMS: Array<{ id: NavTab; label: string; icon: React.ComponentType<{ 
   { id: 'voice', label: 'Voice AI', icon: Mic },
   { id: 'history', label: 'History', icon: History },
   { id: 'gmail', label: 'Gmail', icon: Mail },
+  { id: 'calendar', label: 'Calendar', icon: Calendar },
   { id: 'settings', label: 'Settings', icon: SettingsIcon },
 ];
 
@@ -104,6 +128,9 @@ export default function App() {
   const [entryScreen, setEntryScreen] = useState<'intro' | 'auth'>('intro');
   const [authMode, setAuthMode] = useState<AuthMode>('login');
   const [customLogoUrl, setCustomLogoUrl] = useState<string | null>(() => getCustomBrandLogo());
+  const [themeSkin, setThemeSkin] = useState<ThemeId>(() => getSavedThemeSkin());
+  const [density, setDensity] = useState<CockpitDensity>(() => getSavedDensity());
+  const [clockNow, setClockNow] = useState<Date>(() => new Date());
 
   // --- Gmail In-Memory OAuth Token State ---
   const [gmailToken, setGmailToken] = useState<string | null>(() => getCachedGmailAccessToken());
@@ -182,7 +209,7 @@ export default function App() {
   const monitoringModeRef = useRef(monitoringMode);
   monitoringModeRef.current = monitoringMode;
 
-  // --- Theme Sync ---
+  // --- Theme & Skin Sync ---
   useEffect(() => {
     const theme = settings?.theme || 'dark';
     const root = document.documentElement;
@@ -192,6 +219,20 @@ export default function App() {
       root.classList.remove('dark');
     }
   }, [settings?.theme]);
+
+  useEffect(() => {
+    applyTheme(themeSkin);
+    saveThemeSkin(themeSkin);
+  }, [themeSkin]);
+
+  useEffect(() => {
+    saveDensity(density);
+  }, [density]);
+
+  useEffect(() => {
+    const id = window.setInterval(() => setClockNow(new Date()), 15000);
+    return () => window.clearInterval(id);
+  }, []);
 
   // --- Firebase Auth State Gate ---
   useEffect(() => {
@@ -651,77 +692,83 @@ export default function App() {
   };
 
   // --- Voice Assistant Command Execution ---
-  const handleVoiceCommandText = useCallback(async (text: string) => {
-    const lang = settingsRef.current?.language || 'en-US';
-    setVoiceError(null);
-    setVoiceMessages((prev) => [
-      ...prev,
-      {
-        id: `u_${Date.now()}`,
-        role: 'user',
-        text,
-        timestamp: Date.now(),
-        language: lang,
-      },
-    ]);
-    setVoiceState('PROCESSING');
+  const handleVoiceCommandText = useCallback(
+    async (text: string) => {
+      const lang = settingsRef.current?.language || 'en-US';
+      setVoiceError(null);
+      setVoiceMessages((prev) => [
+        ...prev,
+        {
+          id: `u_${Date.now()}`,
+          role: 'user',
+          text,
+          timestamp: Date.now(),
+          language: lang,
+        },
+      ]);
+      setVoiceState('PROCESSING');
 
-    const result = await processVoiceCommand(text, {
-      language: lang,
-      units: settingsRef.current?.units || 'metric',
-      connectionState: connectionStateRef.current,
-      ecuStatus: ecuStatusRef.current,
-      mode: monitoringModeRef.current,
-      supportedPids: supportedPidsRef.current,
-      readings: readingsRef.current,
-      actions: {
-        startMonitoring: async () => {
-          if (monitoringModeRef.current === 'real' && connectionStateRef.current === 'MONITORING') {
+      const result = await processVoiceCommand(text, {
+        language: lang,
+        units: settingsRef.current?.units || 'metric',
+        connectionState: connectionStateRef.current,
+        ecuStatus: ecuStatusRef.current,
+        mode: monitoringModeRef.current,
+        supportedPids: supportedPidsRef.current,
+        readings: readingsRef.current,
+        actions: {
+          startMonitoring: async () => {
+            if (
+              monitoringModeRef.current === 'real' &&
+              connectionStateRef.current === 'MONITORING'
+            ) {
+              return { ok: true };
+            }
+            setConnectModalOpen(true);
+            return handleConnectBle();
+          },
+          pauseMonitoring: handlePause,
+          resumeMonitoring: handleResume,
+          disconnectVehicle: () => {
+            if (!monitoringModeRef.current && connectionStateRef.current !== 'MONITORING') {
+              return { ok: false, reason: 'No vehicle is connected.' };
+            }
+            void handleDisconnect();
             return { ok: true };
-          }
-          setConnectModalOpen(true);
-          return handleConnectBle();
-        },
-        pauseMonitoring: handlePause,
-        resumeMonitoring: handleResume,
-        disconnectVehicle: () => {
-          if (!monitoringModeRef.current && connectionStateRef.current !== 'MONITORING') {
-            return { ok: false, reason: 'No vehicle is connected.' };
-          }
-          void handleDisconnect();
-          return { ok: true };
-        },
-        navigate: (tab) => setActiveTab(tab),
-      },
-    });
-
-    setVoiceMessages((prev) => [
-      ...prev,
-      {
-        id: `a_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
-        role: 'assistant',
-        text: result.reply,
-        timestamp: Date.now(),
-        language: lang,
-      },
-    ]);
-
-    if (settingsRef.current?.voiceEnabled) {
-      speechCtrlRef.current.speak(result.reply, {
-        language: lang,
-        rate: settingsRef.current.voiceRate,
-        pitch: settingsRef.current.voicePitch,
-        onStart: () => setVoiceState('SPEAKING'),
-        onEnd: () => setVoiceState('IDLE'),
-        onError: (errMsg) => {
-          setVoiceError(errMsg);
-          setVoiceState('IDLE');
+          },
+          navigate: (tab) => setActiveTab(tab),
         },
       });
-    } else {
-      setVoiceState('IDLE');
-    }
-  }, [handleConnectBle, handleDisconnect, handlePause, handleResume]);
+
+      setVoiceMessages((prev) => [
+        ...prev,
+        {
+          id: `a_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+          role: 'assistant',
+          text: result.reply,
+          timestamp: Date.now(),
+          language: lang,
+        },
+      ]);
+
+      if (settingsRef.current?.voiceEnabled) {
+        speechCtrlRef.current.speak(result.reply, {
+          language: lang,
+          rate: settingsRef.current.voiceRate,
+          pitch: settingsRef.current.voicePitch,
+          onStart: () => setVoiceState('SPEAKING'),
+          onEnd: () => setVoiceState('IDLE'),
+          onError: (errMsg) => {
+            setVoiceError(errMsg);
+            setVoiceState('IDLE');
+          },
+        });
+      } else {
+        setVoiceState('IDLE');
+      }
+    },
+    [handleConnectBle, handleDisconnect, handlePause, handleResume],
+  );
 
   const handleToggleListening = async () => {
     if (voiceState === 'LISTENING') {
@@ -849,13 +896,32 @@ export default function App() {
     setEntryScreen('intro');
   };
 
+  const units = settings?.units || 'metric';
+  const extendedSparklines = useMemo(() => {
+    const map = {} as Partial<Record<PidCode, number[]>>;
+    const recent = historyBuffer.slice(-24);
+    for (const pid of EXTENDED_PIDS.slice(0, 5)) {
+      const pts: number[] = [];
+      for (const sample of recent) {
+        const val = sample.values[pid];
+        if (typeof val === 'number' && Number.isFinite(val)) {
+          pts.push(convertMetricValue(pid, val, units));
+        }
+      }
+      if (pts.length >= 2) {
+        map[pid] = pts;
+      }
+    }
+    return map;
+  }, [historyBuffer, units]);
+
   // --- Loading Gate ---
   if (!authReady) {
     return (
-      <div className="min-h-screen carbon-surface flex flex-col items-center justify-center text-slate-200 gap-4">
+      <div className="app-bg app-weave flex min-h-dvh flex-col items-center justify-center gap-4 px-4 text-ink">
         <RamtiLogo customLogoUrl={customLogoUrl} size="lg" />
-        <div className="flex items-center gap-2 text-sm text-slate-400">
-          <Loader2 className="h-4 w-4 animate-spin text-cyan-400" />
+        <div className="flex items-center gap-2 text-body text-ink-2">
+          <Loader2 className="h-4 w-4 animate-spin text-accent" />
           <span>Initializing RAMTi AUTOSYNC...</span>
         </div>
       </div>
@@ -895,400 +961,740 @@ export default function App() {
     );
   }
 
-  const units = settings?.units || 'metric';
   const language: AppLanguage = settings?.language || 'en-US';
   const isMonitoringLive =
     monitoringMode === 'demo' ||
     (monitoringMode === 'real' && connectionState === 'MONITORING');
 
+  const activeNav = NAV_ITEMS.find((item) => item.id === activeTab) ?? NAV_ITEMS[0];
+  const vehicleLabel = activeVehicle
+    ? `${activeVehicle.year} ${activeVehicle.manufacturer} ${activeVehicle.model}`
+    : 'No Vehicle Selected';
+  const adapterLabel = monitoringMode === 'demo' ? 'SIMULATOR' : connectionState;
+  const connectionTone = isMonitoringLive
+    ? 'ok'
+    : connectionState === 'UNSUPPORTED'
+      ? 'neutral'
+      : connectionState === 'ERROR'
+        ? 'danger'
+        : 'neutral';
+  const connectionLabel = isMonitoringLive
+    ? isPaused
+      ? 'Paused'
+      : 'Connected'
+    : connectionState === 'UNSUPPORTED'
+      ? 'No BLE'
+      : monitoringMode === null && connectionState === 'DISCONNECTED'
+        ? 'Offline'
+        : connectionState.charAt(0) + connectionState.slice(1).toLowerCase();
+
+  const isCompact = density === 'compact';
+
+  const clockTime = clockNow.toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+  const clockDate = clockNow
+    .toLocaleDateString([], { weekday: 'short', day: '2-digit', month: 'short' })
+    .toUpperCase();
+
+  const activeAlertCount = ALL_PIDS.reduce((count, pid) => {
+    const r = readings[pid];
+    if (r.status !== 'VALID') return count;
+    return formatReadingDisplay(r, units).isAlert ? count + 1 : count;
+  }, 0);
+
   return (
-    <div
-      className={`min-h-screen flex flex-col md:flex-row transition-colors ${
-        settings?.theme === 'light'
-          ? 'light-surface text-slate-900'
-          : 'carbon-surface text-slate-100'
-      }`}
-    >
-      {/* Tablet/Desktop Left Navigation Rail */}
-      <aside className="hidden md:flex md:w-60 lg:w-64 shrink-0 flex-col justify-between border-r border-slate-200 dark:border-slate-800/90 bg-white/90 dark:bg-[#0B1018]/95 backdrop-blur-md">
-        <div className="p-4 space-y-6">
-          <RamtiLogo customLogoUrl={customLogoUrl} size="sm" showWordmark />
-
-          <nav className="space-y-1" aria-label="Primary Cockpit Navigation">
-            {NAV_ITEMS.map((item) => {
-              const Icon = item.icon;
-              const active = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setActiveTab(item.id)}
-                  className={`w-full min-h-[44px] flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${
-                    active
-                      ? 'bg-blue-600 text-white shadow-sm'
-                      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70'
-                  }`}
-                >
-                  <Icon className="h-4 w-4 shrink-0" />
-                  <span>{item.label}</span>
-                </button>
-              );
-            })}
-          </nav>
-        </div>
-
-        <div className="p-4 border-t border-slate-200 dark:border-slate-800/80 space-y-3">
-          <PWAInstallButton compact />
-          <div className="text-[11px] text-slate-500 dark:text-slate-400">
-            <div className="font-semibold text-slate-700 dark:text-slate-300 truncate">
-              {settings?.displayName || user.email}
-            </div>
-            <div className="truncate">{user.email}</div>
-          </div>
-        </div>
-      </aside>
-
-      {/* Main Content Shell */}
-      <div className="flex-1 flex flex-col min-w-0 pb-20 md:pb-0">
-        {/* Permanent Visible DEMO MODE Banner whenever simulation is active */}
-        {monitoringMode === 'demo' && (
+    <div className="app-bg app-weave min-h-dvh text-ink">
+      <div className="relative z-10 flex min-h-dvh">
+        {/* Adaptive Rail: Compact keeps 68px icon rail through lg (tablet landscape) & 212px at xl; Standard uses 76px/240px */}
+        <aside
+          className={cn(
+            'sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-line bg-surface/70 backdrop-blur-md md:flex',
+            isCompact ? 'w-[68px] xl:w-[212px]' : 'w-[76px] lg:w-[240px]',
+          )}
+        >
           <div
-            role="status"
-            className="bg-amber-500 text-slate-950 px-4 py-2 text-xs font-bold tracking-wide flex items-center justify-between gap-3"
+            className={cn(
+              'flex shrink-0 items-center justify-center border-b border-line px-3 [@media(max-height:520px)]:h-12',
+              isCompact ? 'h-13 xl:justify-start xl:px-4' : 'h-16 lg:justify-start lg:px-4',
+            )}
           >
-            <span className="inline-flex items-center gap-2">
-              <FlaskConical className="h-4 w-4 shrink-0" />
-              DEMO MODE ACTIVE — SIMULATED VEHICLE TELEMETRY (NOT REAL ECU DATA)
-            </span>
-            <button
-              type="button"
-              onClick={() => void handleDisconnect()}
-              className="rounded-md bg-slate-950/90 px-2.5 py-1 text-[11px] font-semibold text-amber-300 hover:bg-slate-900 whitespace-nowrap cursor-pointer"
+            <div className={isCompact ? 'xl:hidden' : 'lg:hidden'}>
+              <RamtiLogo customLogoUrl={customLogoUrl} size="sm" />
+            </div>
+            <div className={isCompact ? 'hidden xl:block' : 'hidden lg:block'}>
+              <RamtiLogo customLogoUrl={customLogoUrl} size="sm" showWordmark />
+            </div>
+          </div>
+
+          <div
+            className={cn(
+              'flex-1 overflow-y-auto px-2',
+              isCompact ? 'py-2 xl:px-3' : 'py-3 lg:px-3',
+            )}
+          >
+            <div
+              className={cn(
+                'micro mb-2 hidden px-2 text-ink-3',
+                isCompact ? 'xl:block' : 'lg:block',
+              )}
             >
-              Exit Demo
-            </button>
+              Cockpit
+            </div>
+            <TabBar
+              variant="rail"
+              ariaLabel="Primary Cockpit Navigation"
+              items={NAV_ITEMS}
+              value={activeTab}
+              onChange={(id) => setActiveTab(id as NavTab)}
+              className={cn(
+                'px-0 [&>button]:justify-center [&>button>span]:hidden',
+                isCompact
+                  ? 'xl:[&>button]:justify-start xl:[&>button>span]:inline'
+                  : 'lg:[&>button]:justify-start lg:[&>button>span]:inline',
+              )}
+            />
           </div>
-        )}
 
-        {/* Top Cockpit Status Area */}
-        <header className="sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800/90 bg-white/90 dark:bg-[#0B1018]/90 backdrop-blur-md px-4 sm:px-6 py-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="md:hidden">
-                <RamtiLogo customLogoUrl={customLogoUrl} size="sm" />
+          <div className="shrink-0 border-t border-line p-2.5 [@media(max-height:520px)]:p-2">
+            <div className={isCompact ? 'hidden xl:block' : 'hidden lg:block'}>
+              <PWAInstallButton compact />
+            </div>
+            <div
+              className={cn(
+                'mt-2.5 hidden [@media(max-height:520px)]:mt-1.5',
+                isCompact ? 'xl:block' : 'lg:block',
+              )}
+            >
+              <div className="truncate text-micro text-ink-3">Signed in</div>
+              <div className="truncate text-body font-medium text-ink">
+                {settings?.displayName || user.email}
               </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-900 dark:text-white truncate">
-                  <span className="truncate">
-                    {activeVehicle
-                      ? `${activeVehicle.year} ${activeVehicle.manufacturer} ${activeVehicle.model}`
-                      : 'No Vehicle Selected'}
-                  </span>
-                </div>
-                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] font-mono-tabular text-slate-500 dark:text-slate-400">
-                  <span>
-                    Adapter:{' '}
-                    <strong className="text-slate-800 dark:text-slate-200">
-                      {monitoringMode === 'demo' ? 'SIMULATOR' : connectionState}
-                    </strong>
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <span>
-                    ECU:{' '}
-                    <strong
-                      className={
-                        ecuStatus === 'VALIDATED'
-                          ? 'text-emerald-600 dark:text-emerald-400'
-                          : 'text-slate-700 dark:text-slate-300'
-                      }
-                    >
-                      {ecuStatus}
-                    </strong>
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <span>
-                    Session: <strong>{formatDuration(monitoringElapsedSec)}</strong>
-                  </span>
-                </div>
+              <div className="truncate text-micro normal-case tracking-normal text-ink-3">
+                {user.email}
               </div>
             </div>
-
-            <div className="flex items-center gap-2 shrink-0">
-              {isMonitoringLive && (
-                <button
-                  type="button"
-                  onClick={() => (isPaused ? handleResume() : handlePause())}
-                  className="min-h-[40px] inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-                >
-                  {isPaused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
-                  <span className="hidden sm:inline">{isPaused ? 'Resume' : 'Pause'}</span>
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={() => setConnectModalOpen(true)}
-                className={`min-h-[40px] inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold text-white transition-colors whitespace-nowrap cursor-pointer ${
-                  isMonitoringLive
-                    ? 'bg-emerald-600 hover:bg-emerald-500'
-                    : 'bg-blue-600 hover:bg-blue-500'
-                }`}
-              >
-                <Bluetooth className="h-4 w-4 shrink-0" />
-                <span>{isMonitoringLive ? 'Connection' : 'Connect Vehicle'}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => void toggleFullscreen()}
-                className="hidden sm:inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-                aria-label="Toggle fullscreen cockpit"
-              >
-                {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab('settings')}
-                className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-                aria-label="Open settings"
-              >
-                <SlidersHorizontal className="h-4 w-4" />
-              </button>
-            </div>
           </div>
-        </header>
+        </aside>
 
-        {/* Active Workspace Viewport */}
-        <main className="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto space-y-6">
-          {activeTab === 'dashboard' && (
-            <div className="space-y-6">
-              {!isMonitoringLive && (
-                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0F1520]/95 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div>
-                    <h1 className="font-display text-lg font-semibold text-slate-900 dark:text-white">
-                      Cockpit Standby — Ready for Vehicle Connection
-                    </h1>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                      Connect a compatible BLE ELM327 adapter to discover ECU-supported sensors, or start isolated Demo Mode to test gauges and voice commands.
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap gap-2.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => setConnectModalOpen(true)}
-                      className="min-h-[42px] inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-500 cursor-pointer"
-                    >
-                      <Bluetooth className="h-4 w-4" />
-                      <span>Connect BLE Adapter</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={startDemoMode}
-                      className="min-h-[42px] inline-flex items-center gap-2 rounded-xl border border-amber-500/50 bg-amber-500/10 px-4 py-2 text-xs font-semibold text-amber-600 dark:text-amber-300 hover:bg-amber-500/20 cursor-pointer"
-                    >
-                      <FlaskConical className="h-4 w-4" />
-                      <span>Start Demo Mode</span>
-                    </button>
-                  </div>
-                </div>
+        {/* Content column */}
+        <div className="flex min-w-0 flex-1 flex-col">
+          {/* Demo provenance banner */}
+          {monitoringMode === 'demo' && (
+            <div
+              role="status"
+              className={cn(
+                'flex items-center justify-between gap-3 border-b border-warn/30 bg-warn-soft px-3.5 text-warn',
+                isCompact ? 'py-1.5' : 'py-2',
               )}
+            >
+              <span className="flex min-w-0 items-center gap-2">
+                <FlaskConical className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate text-micro font-semibold uppercase leading-snug tracking-[0.04em]">
+                  DEMO MODE — SIMULATED TELEMETRY (NOT REAL ECU)
+                </span>
+              </span>
+              <Button
+                variant="secondary"
+                size="sm"
+                className="shrink-0 border-warn/40 bg-surface text-warn"
+                onClick={() => void handleDisconnect()}
+              >
+                Exit Demo
+              </Button>
+            </div>
+          )}
 
-              {/* Main 6 Automotive Gauges */}
-              <section>
-                <div className="flex items-center justify-between mb-3">
-                  <h2 className="font-display text-base font-semibold text-slate-900 dark:text-white">
-                    Primary Instrumentation
-                  </h2>
-                  <span className="text-xs font-mono-tabular text-slate-500 dark:text-slate-400">
-                    {supportedPids.length > 0
-                      ? `${supportedPids.length} ECU PIDs Active`
-                      : 'Awaiting ECU Discovery'}
-                  </span>
+          {/* Top cockpit status bar */}
+          <header className="sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur-md">
+            <div
+              className={cn(
+                'mx-auto w-full [@media(max-height:520px)]:py-1',
+                isCompact
+                  ? 'max-w-[1400px] px-3 py-1.5 sm:px-4'
+                  : 'max-w-[1240px] px-4 py-2',
+              )}
+            >
+              <div className="flex items-center gap-2">
+                <div className="shrink-0 md:hidden">
+                  <RamtiLogo customLogoUrl={customLogoUrl} size="sm" />
                 </div>
-                <CockpitGauges readings={readings} units={units} />
-              </section>
 
-              {/* Compact Extended Sensors Strip */}
-              <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0F1520]/95 p-5">
-                <div className="flex items-center justify-between mb-3">
-                  <h2 className="font-display text-base font-semibold text-slate-900 dark:text-white">
-                    Extended Engine Sensors
-                  </h2>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('live-data')}
-                    className="text-xs font-semibold text-blue-600 dark:text-cyan-400 hover:underline cursor-pointer"
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline gap-2">
+                    <span className="micro shrink-0 text-ink-3">{activeNav.label}</span>
+                    {!isCompact && <span className="hidden text-ink-3 sm:inline">·</span>}
+                    <span
+                      className={cn(
+                        'truncate font-display font-semibold text-ink',
+                        isCompact ? 'text-body sm:text-title' : 'block text-title',
+                      )}
+                    >
+                      {vehicleLabel}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+                  {/* Live cockpit clock on wider screens */}
+                  <div className="hidden flex-col items-end pr-1 leading-tight lg:flex">
+                    <span className="tabular text-body font-semibold text-ink">{clockTime}</span>
+                    <span className="tabular text-[9px] tracking-[0.12em] text-ink-3">
+                      {clockDate}
+                    </span>
+                  </div>
+
+                  {/* Instant 5-Skin Swatch Switcher */}
+                  <div
+                    role="group"
+                    aria-label="Cockpit Skin Preset"
+                    className="hidden items-center gap-1 rounded-full border border-line bg-inset p-1 md:flex"
                   >
-                    Open Full Matrix
-                  </button>
-                </div>
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-                  {EXTENDED_PIDS.slice(0, 5).map((pid) => {
-                    const def = PID_CATALOG[pid];
-                    const r = readings[pid];
-                    const formatted = formatReadingDisplay(r, units);
-                    return (
-                      <div
-                        key={pid}
-                        className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080C14] p-3"
-                      >
-                        <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">
-                          {def.shortName}
-                        </div>
-                        <div className="mt-1 font-mono-tabular text-sm font-bold text-slate-900 dark:text-white truncate">
-                          {formatted.valueText}{' '}
-                          <span className="text-[11px] font-normal text-slate-400">
-                            {formatted.unitText}
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
+                    {THEMES.map((t) => {
+                      const active = themeSkin === t.id;
+                      return (
+                        <button
+                          key={t.id}
+                          type="button"
+                          onClick={() => setThemeSkin(t.id)}
+                          title={t.label}
+                          aria-label={`Select ${t.label} skin`}
+                          aria-pressed={active}
+                          className={cn(
+                            'h-4 w-4 rounded-full border transition-transform duration-150 focus-visible:outline-none',
+                            active
+                              ? 'scale-110 border-ink shadow-e1'
+                              : 'border-line-strong opacity-75 hover:scale-105 hover:opacity-100',
+                          )}
+                          style={{ background: t.swatch }}
+                        />
+                      );
+                    })}
+                  </div>
 
-              {/* Quick Live Waveform Preview */}
-              <LiveCharts
-                history={historyBuffer}
-                readings={readings}
-                supportedPids={supportedPids}
-                units={units}
-                durationSec={monitoringElapsedSec}
-                isFullscreen={isFullscreen}
-                onToggleFullscreen={() => void toggleFullscreen()}
-              />
+                  {/* Instant Compact / Standard density toggle */}
+                  <Button
+                    variant="secondary"
+                    size={isCompact ? 'sm' : 'md'}
+                    icon={isCompact ? LayoutGrid : Rows3}
+                    onClick={() => setDensity((d) => (d === 'compact' ? 'standard' : 'compact'))}
+                    aria-label={isCompact ? 'Switch to Standard view' : 'Switch to Compact view'}
+                    title={
+                      isCompact
+                        ? 'Compact layout active — switch to Standard'
+                        : 'Standard layout active — switch to Compact'
+                    }
+                    className="sm:hidden"
+                  />
+                  <Button
+                    variant="secondary"
+                    size={isCompact ? 'sm' : 'md'}
+                    icon={isCompact ? LayoutGrid : Rows3}
+                    onClick={() => setDensity((d) => (d === 'compact' ? 'standard' : 'compact'))}
+                    title={
+                      isCompact
+                        ? 'Compact layout active — switch to Standard'
+                        : 'Standard layout active — switch to Compact'
+                    }
+                    className="hidden sm:inline-flex"
+                  >
+                    {isCompact ? 'Compact' : 'Standard'}
+                  </Button>
+
+                  {isMonitoringLive && (
+                    <>
+                      <span className="sm:hidden">
+                        <Button
+                          variant="secondary"
+                          size={isCompact ? 'sm' : 'md'}
+                          icon={isPaused ? Play : Pause}
+                          aria-label={isPaused ? 'Resume monitoring' : 'Pause monitoring'}
+                          title={isPaused ? 'Resume' : 'Pause'}
+                          onClick={() => (isPaused ? handleResume() : handlePause())}
+                        />
+                      </span>
+                      <span className="hidden sm:inline-flex">
+                        <Button
+                          variant="secondary"
+                          size={isCompact ? 'sm' : 'md'}
+                          icon={isPaused ? Play : Pause}
+                          onClick={() => (isPaused ? handleResume() : handlePause())}
+                        >
+                          {isPaused ? 'Resume' : 'Pause'}
+                        </Button>
+                      </span>
+                    </>
+                  )}
+
+                  <span className="sm:hidden">
+                    <Button
+                      variant="primary"
+                      size={isCompact ? 'sm' : 'md'}
+                      icon={Bluetooth}
+                      onClick={() => setConnectModalOpen(true)}
+                      aria-label={isMonitoringLive ? 'Connection' : 'Connect Vehicle'}
+                    />
+                  </span>
+                  <span className="hidden sm:inline-flex">
+                    <Button
+                      variant="primary"
+                      size={isCompact ? 'sm' : 'md'}
+                      icon={Bluetooth}
+                      onClick={() => setConnectModalOpen(true)}
+                    >
+                      {isMonitoringLive ? 'Connection' : 'Connect Vehicle'}
+                    </Button>
+                  </span>
+
+                  <span className="hidden md:inline-flex">
+                    <Button
+                      variant="secondary"
+                      size={isCompact ? 'sm' : 'md'}
+                      icon={isFullscreen ? Minimize2 : Maximize2}
+                      aria-label="Toggle fullscreen cockpit"
+                      title="Toggle fullscreen cockpit"
+                      onClick={() => void toggleFullscreen()}
+                    />
+                  </span>
+
+                  <span className="hidden sm:inline-flex">
+                    <Button
+                      variant="secondary"
+                      size={isCompact ? 'sm' : 'md'}
+                      icon={SlidersHorizontal}
+                      aria-label="Open settings"
+                      title="Open settings"
+                      onClick={() => setActiveTab('settings')}
+                    />
+                  </span>
+                </div>
+              </div>
+
+              {/* Connection + adapter readout */}
+              <div
+                className={cn(
+                  'flex flex-wrap items-center gap-x-3 gap-y-0.5 [@media(max-height:520px)]:mt-0.5',
+                  isCompact ? 'mt-1' : 'mt-1.5',
+                )}
+              >
+                <span className="flex min-w-0 items-center gap-2">
+                  <span className="hidden sm:inline-flex">
+                    <StatusPill label={connectionLabel} tone={connectionTone} />
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      'h-1.5 w-1.5 shrink-0 rounded-full sm:hidden',
+                      connectionTone === 'ok'
+                        ? 'bg-ok'
+                        : connectionTone === 'danger'
+                          ? 'bg-danger'
+                          : 'bg-ink-3',
+                    )}
+                  />
+                  <span className="tabular whitespace-nowrap text-micro tracking-normal text-ink-3 sm:hidden">
+                    {connectionLabel}
+                  </span>
+                  <span className="tabular whitespace-nowrap text-micro tracking-normal text-ink-3">
+                    Adapter {adapterLabel}
+                  </span>
+                </span>
+
+                <span className="flex min-w-0 items-center gap-3">
+                  <span
+                    className={cn(
+                      'tabular whitespace-nowrap text-micro tracking-normal',
+                      ecuStatus === 'VALIDATED' ? 'text-ok' : 'text-ink-3',
+                    )}
+                  >
+                    ECU {ecuStatus}
+                  </span>
+                  <span className="tabular whitespace-nowrap text-micro tracking-normal text-ink-3">
+                    Session {formatDuration(monitoringElapsedSec)}
+                  </span>
+                </span>
+              </div>
             </div>
-          )}
+          </header>
 
-          {activeTab === 'vehicle' && (
-            <VehicleManagerView
-              vehicles={vehicles}
-              activeVehicleId={activeVehicle?.id || ''}
-              discoveredPids={supportedPids}
-              onSelectVehicle={(id) => void handleUpdateSettings({ activeVehicleId: id })}
-              onAddVehicle={handleAddVehicle}
-              onDeleteVehicle={handleDeleteVehicle}
-            />
-          )}
+          {/* Active workspace viewport */}
+          <main
+            className={cn(
+              'mx-auto w-full flex-1',
+              isCompact
+                ? 'max-w-[1400px] px-2.5 py-2.5 sm:px-4 sm:py-3'
+                : 'max-w-[1240px] px-4 py-4',
+            )}
+          >
+            <div className={cn('grid grid-cols-12', isCompact ? 'gap-2.5 sm:gap-3' : 'gap-4')}>
+              {activeTab === 'dashboard' && isCompact && (
+                <>
+                  {!isMonitoringLive && (
+                    <Card
+                      padded={false}
+                      className="col-span-12 flex flex-wrap items-center justify-between gap-2 px-3 py-2"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <span className="font-display text-body font-semibold text-ink">
+                          Cockpit Standby
+                        </span>
+                        <span className="ml-2 hidden text-micro normal-case tracking-normal text-ink-2 sm:inline">
+                          Connect a BLE ELM327 adapter or launch isolated Demo Mode.
+                        </span>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          icon={Bluetooth}
+                          onClick={() => setConnectModalOpen(true)}
+                        >
+                          Connect BLE
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          icon={FlaskConical}
+                          onClick={startDemoMode}
+                        >
+                          Demo Mode
+                        </Button>
+                      </div>
+                    </Card>
+                  )}
 
-          {activeTab === 'live-data' && (
-            <LiveDataGrid
-              readings={readings}
-              supportedPids={supportedPids}
-              units={units}
-            />
-          )}
+                  {/* Left Column (7/12 on lg+): Primary 6 Arc Gauges (2×3 mobile, 3×2 tablet/desktop) */}
+                  <section className="col-span-12 flex flex-col gap-2 lg:col-span-7">
+                    <SectionHeader
+                      title="Primary Instrumentation"
+                      icon={Gauge}
+                      dense
+                      meta={
+                        supportedPids.length > 0
+                          ? activeAlertCount > 0
+                            ? `${supportedPids.length} ECU PIDs · ${activeAlertCount} Alert`
+                            : `${supportedPids.length} ECU PIDs Active`
+                          : 'Awaiting ECU Discovery'
+                      }
+                    />
+                    <CockpitGauges
+                      readings={readings}
+                      units={units}
+                      history={historyBuffer}
+                      compact
+                    />
+                  </section>
 
-          {activeTab === 'graphs' && (
-            <LiveCharts
-              history={historyBuffer}
-              readings={readings}
-              supportedPids={supportedPids}
-              units={units}
-              durationSec={monitoringElapsedSec}
-              isFullscreen={isFullscreen}
-              onToggleFullscreen={() => void toggleFullscreen()}
-            />
-          )}
+                  {/* Right Column (5/12 on lg+): Extended Engine Sensors + Live Oscilloscope Split */}
+                  <div className="col-span-12 flex flex-col gap-2.5 lg:col-span-5">
+                    <Card padded={false} className="space-y-2 p-3">
+                      <SectionHeader
+                        title="Extended Sensors"
+                        dense
+                        actions={
+                          <Button variant="ghost" size="sm" onClick={() => setActiveTab('live-data')}>
+                            Full Matrix
+                          </Button>
+                        }
+                      />
+                      <div className="grid grid-cols-2 gap-1.5 min-[420px]:grid-cols-3 sm:grid-cols-5 lg:grid-cols-3 xl:grid-cols-5">
+                        {EXTENDED_PIDS.slice(0, 5).map((pid) => {
+                          const def = PID_CATALOG[pid];
+                          const r = readings[pid];
+                          const formatted = formatReadingDisplay(r, units);
+                          const isValid =
+                            r.status === 'VALID' &&
+                            r.numericValue !== null &&
+                            Number.isFinite(r.numericValue);
+                          const pct = isValid
+                            ? (((r.numericValue as number) - def.min) / (def.max - def.min || 1)) *
+                              100
+                            : null;
+                          return (
+                            <StatTile
+                              key={pid}
+                              size="sm"
+                              label={def.shortName}
+                              value={formatted.valueText}
+                              unit={formatted.unitText}
+                              progressPct={pct}
+                              sparklinePoints={extendedSparklines[pid]}
+                              tone={formatted.isAlert ? 'danger' : isValid ? 'accent' : 'default'}
+                            />
+                          );
+                        })}
+                      </div>
+                    </Card>
 
-          {activeTab === 'voice' && (
-            <VoiceAssistantView
-              voiceState={voiceState}
-              voiceError={voiceError}
-              interimTranscript={interimTranscript}
-              messages={voiceMessages}
-              language={language}
-              voiceEnabled={settings?.voiceEnabled ?? true}
-              onToggleListening={() => void handleToggleListening()}
-              onStopSpeaking={() => {
-                speechCtrlRef.current.stopSpeaking();
-                setVoiceState('IDLE');
-              }}
-              onSubmitTextCommand={(txt) => void handleVoiceCommandText(txt)}
-              onChangeLanguage={(lang) => void handleUpdateSettings({ language: lang })}
-              onToggleVoiceOutput={() =>
-                void handleUpdateSettings({ voiceEnabled: !(settings?.voiceEnabled ?? true) })
-              }
-            />
-          )}
+                    <LiveCharts
+                      history={historyBuffer}
+                      readings={readings}
+                      supportedPids={supportedPids}
+                      units={units}
+                      durationSec={monitoringElapsedSec}
+                      isFullscreen={isFullscreen}
+                      onToggleFullscreen={() => void toggleFullscreen()}
+                      compact
+                      embedded
+                      className="flex-1"
+                    />
+                  </div>
+                </>
+              )}
 
-          {activeTab === 'history' && (
-            <SessionHistoryView
-              sessions={sessions}
-              activeSession={activeSession}
-              canRecord={isMonitoringLive}
-              recordingMode={monitoringMode}
-              units={units}
-              storageError={storageError}
-              onStartRecording={handleStartRecording}
-              onStopRecording={handleStopRecording}
-              onLoadTelemetry={(sessionId) => loadSessionTelemetry(user.uid, sessionId)}
-              onDeleteSession={handleDeleteSession}
-              onEmailSession={handleEmailSessionReport}
-            />
-          )}
+              {activeTab === 'dashboard' && !isCompact && (
+                <>
+                  {!isMonitoringLive && (
+                    <Card className="col-span-12 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                      <SectionHeader
+                        title="Cockpit Standby — Ready for Vehicle Connection"
+                        subtitle="Connect a compatible BLE ELM327 adapter to discover ECU-supported sensors, or start isolated Demo Mode to test gauges and voice commands."
+                        className="min-w-0 flex-1"
+                      />
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                        <Button
+                          variant="primary"
+                          icon={Bluetooth}
+                          onClick={() => setConnectModalOpen(true)}
+                        >
+                          Connect BLE Adapter
+                        </Button>
+                        <Button variant="secondary" icon={FlaskConical} onClick={startDemoMode}>
+                          Start Demo Mode
+                        </Button>
+                      </div>
+                    </Card>
+                  )}
 
-          {activeTab === 'gmail' && (
-            <GmailWorkspaceView
-              accessToken={gmailToken}
-              isConnecting={gmailConnecting}
-              authNotice={gmailAuthNotice}
-              initialDraft={gmailDraft}
-              onClearInitialDraft={() => setGmailDraft(null)}
-              onConnectGmail={handleConnectGmail}
-              onTokenExpired={() => {
-                clearCachedGmailAccessToken();
-                setGmailToken(null);
-              }}
-            />
-          )}
+                  <section className="col-span-12 space-y-3">
+                    <SectionHeader
+                      title="Primary Instrumentation"
+                      icon={Gauge}
+                      meta={
+                        supportedPids.length > 0
+                          ? activeAlertCount > 0
+                            ? `${supportedPids.length} ECU PIDs · ${activeAlertCount} Alert`
+                            : `${supportedPids.length} ECU PIDs Active`
+                          : 'Awaiting ECU Discovery'
+                      }
+                    />
+                    <CockpitGauges readings={readings} units={units} history={historyBuffer} />
+                  </section>
 
-          {activeTab === 'settings' && settings && (
-            <SettingsView
-              user={user}
-              settings={settings}
-              customLogoUrl={customLogoUrl}
-              onUpdateSettings={handleUpdateSettings}
-              onUploadLogo={async (file) => {
-                const url = await saveCustomBrandLogo(file);
-                setCustomLogoUrl(url);
-              }}
-              onResetLogo={() => {
-                clearCustomBrandLogo();
-                setCustomLogoUrl(null);
-              }}
-              onLogout={handleLogout}
-            />
-          )}
-        </main>
+                  <Card className="col-span-12 space-y-3">
+                    <SectionHeader
+                      title="Extended Engine Sensors"
+                      dense
+                      actions={
+                        <Button variant="ghost" size="sm" onClick={() => setActiveTab('live-data')}>
+                          Open Full Matrix
+                        </Button>
+                      }
+                    />
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+                      {EXTENDED_PIDS.slice(0, 5).map((pid) => {
+                        const def = PID_CATALOG[pid];
+                        const r = readings[pid];
+                        const formatted = formatReadingDisplay(r, units);
+                        const isValid =
+                          r.status === 'VALID' &&
+                          r.numericValue !== null &&
+                          Number.isFinite(r.numericValue);
+                        const pct = isValid
+                          ? (((r.numericValue as number) - def.min) / (def.max - def.min || 1)) *
+                            100
+                          : null;
+                        return (
+                          <StatTile
+                            key={pid}
+                            label={def.shortName}
+                            value={formatted.valueText}
+                            unit={formatted.unitText}
+                            progressPct={pct}
+                            sparklinePoints={extendedSparklines[pid]}
+                            tone={formatted.isAlert ? 'danger' : isValid ? 'accent' : 'default'}
+                          />
+                        );
+                      })}
+                    </div>
+                  </Card>
+
+                  <div className="col-span-12">
+                    <LiveCharts
+                      history={historyBuffer}
+                      readings={readings}
+                      supportedPids={supportedPids}
+                      units={units}
+                      durationSec={monitoringElapsedSec}
+                      isFullscreen={isFullscreen}
+                      onToggleFullscreen={() => void toggleFullscreen()}
+                    />
+                  </div>
+                </>
+              )}
+
+              {activeTab === 'vehicle' && (
+                <div className="col-span-12">
+                  <VehicleManagerView
+                    vehicles={vehicles}
+                    activeVehicleId={activeVehicle?.id || ''}
+                    discoveredPids={supportedPids}
+                    compact={isCompact}
+                    onSelectVehicle={(id) => void handleUpdateSettings({ activeVehicleId: id })}
+                    onAddVehicle={handleAddVehicle}
+                    onDeleteVehicle={handleDeleteVehicle}
+                  />
+                </div>
+              )}
+
+              {activeTab === 'live-data' && (
+                <div className="col-span-12">
+                  <LiveDataGrid
+                    readings={readings}
+                    supportedPids={supportedPids}
+                    units={units}
+                    compact={isCompact}
+                  />
+                </div>
+              )}
+
+              {activeTab === 'graphs' && (
+                <div className="col-span-12">
+                  <LiveCharts
+                    history={historyBuffer}
+                    readings={readings}
+                    supportedPids={supportedPids}
+                    units={units}
+                    durationSec={monitoringElapsedSec}
+                    isFullscreen={isFullscreen}
+                    onToggleFullscreen={() => void toggleFullscreen()}
+                    compact={isCompact}
+                  />
+                </div>
+              )}
+
+              {activeTab === 'voice' && (
+                <div className="col-span-12">
+                  <VoiceAssistantView
+                    voiceState={voiceState}
+                    voiceError={voiceError}
+                    interimTranscript={interimTranscript}
+                    messages={voiceMessages}
+                    language={language}
+                    voiceEnabled={settings?.voiceEnabled ?? true}
+                    compact={isCompact}
+                    onToggleListening={() => void handleToggleListening()}
+                    onStopSpeaking={() => {
+                      speechCtrlRef.current.stopSpeaking();
+                      setVoiceState('IDLE');
+                    }}
+                    onSubmitTextCommand={(txt) => void handleVoiceCommandText(txt)}
+                    onChangeLanguage={(lang) => void handleUpdateSettings({ language: lang })}
+                    onToggleVoiceOutput={() =>
+                      void handleUpdateSettings({
+                        voiceEnabled: !(settings?.voiceEnabled ?? true),
+                      })
+                    }
+                  />
+                </div>
+              )}
+
+              {activeTab === 'history' && (
+                <div className="col-span-12">
+                  <SessionHistoryView
+                    sessions={sessions}
+                    activeSession={activeSession}
+                    canRecord={isMonitoringLive}
+                    recordingMode={monitoringMode}
+                    units={units}
+                    storageError={storageError}
+                    compact={isCompact}
+                    onStartRecording={handleStartRecording}
+                    onStopRecording={handleStopRecording}
+                    onLoadTelemetry={(sessionId) => loadSessionTelemetry(user.uid, sessionId)}
+                    onDeleteSession={handleDeleteSession}
+                    onEmailSession={handleEmailSessionReport}
+                  />
+                </div>
+              )}
+
+              {activeTab === 'gmail' && (
+                <div className="col-span-12">
+                  <GmailWorkspaceView
+                    accessToken={gmailToken}
+                    isConnecting={gmailConnecting}
+                    authNotice={gmailAuthNotice}
+                    initialDraft={gmailDraft}
+                    compact={isCompact}
+                    onClearInitialDraft={() => setGmailDraft(null)}
+                    onConnectGmail={handleConnectGmail}
+                    onTokenExpired={() => {
+                      clearCachedGmailAccessToken();
+                      setGmailToken(null);
+                    }}
+                  />
+                </div>
+              )}
+
+              {activeTab === 'calendar' && (
+                <div className="col-span-12">
+                  <CalendarWorkspaceView
+                    accessToken={gmailToken}
+                    isConnecting={gmailConnecting}
+                    authNotice={gmailAuthNotice}
+                    activeVehicleLabel={vehicleLabel}
+                    compact={isCompact}
+                    onConnectWorkspace={handleConnectGmail}
+                    onTokenExpired={() => {
+                      clearCachedGmailAccessToken();
+                      setGmailToken(null);
+                    }}
+                  />
+                </div>
+              )}
+
+              {activeTab === 'settings' && settings && (
+                <div className="col-span-12">
+                  <SettingsView
+                    user={user}
+                    settings={settings}
+                    themeSkin={themeSkin}
+                    onChangeThemeSkin={setThemeSkin}
+                    density={density}
+                    onChangeDensity={setDensity}
+                    customLogoUrl={customLogoUrl}
+                    onUpdateSettings={handleUpdateSettings}
+                    onUploadLogo={async (file) => {
+                      const url = await saveCustomBrandLogo(file);
+                      setCustomLogoUrl(url);
+                    }}
+                    onResetLogo={() => {
+                      clearCustomBrandLogo();
+                      setCustomLogoUrl(null);
+                    }}
+                    onLogout={handleLogout}
+                  />
+                </div>
+              )}
+            </div>
+
+            {/* Bottom dock spacer: keeps the last card clear of the fixed nav */}
+            <div aria-hidden="true" className="h-[calc(4.25rem+env(safe-area-inset-bottom))] md:hidden" />
+          </main>
+        </div>
       </div>
 
-      {/* Mobile Bottom Ergonomic Navigation Bar (<= 15% viewport height) */}
-      <nav
-        aria-label="Mobile Cockpit Navigation"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-[#0B1018]/95 backdrop-blur-md grid grid-cols-8 items-center h-16 px-1"
-      >
-        {NAV_ITEMS.map((item) => {
-          const Icon = item.icon;
-          const active = activeTab === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setActiveTab(item.id)}
-              className={`min-h-[44px] flex flex-col items-center justify-center gap-0.5 rounded-lg transition-colors cursor-pointer ${
-                active ? 'text-blue-600 dark:text-cyan-400' : 'text-slate-500 dark:text-slate-400'
-              }`}
-            >
-              <Icon className="h-4 w-4 shrink-0" />
-              <span className="text-[9px] font-medium truncate max-w-full px-0.5">
-                {item.label}
-              </span>
-            </button>
-          );
-        })}
-      </nav>
+      {/* Mobile bottom dock */}
+      <TabBar
+        variant="dock"
+        ariaLabel="Mobile Cockpit Navigation"
+        items={NAV_ITEMS}
+        value={activeTab}
+        onChange={(id) => setActiveTab(id as NavTab)}
+        className="md:hidden"
+      />
 
       {/* Connect Vehicle Modal */}
       <BluetoothConnectModal

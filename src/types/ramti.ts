@@ -50,6 +50,7 @@ export type NavTab =
   | 'voice'
   | 'history'
   | 'gmail'
+  | 'calendar'
   | 'settings';
 
 export type AppLanguage = 'en-US' | 'fil-PH';

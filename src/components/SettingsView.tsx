@@ -1,14 +1,18 @@
 import React, { useRef, useState } from 'react';
 import { User, sendEmailVerification } from 'firebase/auth';
 import {
+  Check,
   CheckCircle2,
   ImagePlus,
+  LayoutGrid,
   LogOut,
+  Moon,
+  Palette,
   RotateCcw,
+  Rows3,
   Shield,
   Sliders,
   Sun,
-  Moon,
   Volume2,
 } from 'lucide-react';
 import {
@@ -19,10 +23,28 @@ import {
 } from '../types/ramti';
 import { PWAInstallButton } from './PWAInstallButton';
 import { RamtiLogo } from './RamtiLogo';
+import {
+  Button,
+  Card,
+  CardList,
+  cn,
+  SectionHeader,
+  SegmentedControl,
+  Select,
+  SettingRow,
+  StatusPill,
+  THEMES,
+  type CockpitDensity,
+  ThemeId,
+} from '../ui';
 
 interface SettingsViewProps {
   user: User;
   settings: UserSettings;
+  themeSkin: ThemeId;
+  onChangeThemeSkin: (skin: ThemeId) => void;
+  density: CockpitDensity;
+  onChangeDensity: (density: CockpitDensity) => void;
   customLogoUrl: string | null;
   onUpdateSettings: (
     patch: Partial<Omit<UserSettings, 'uid' | 'createdAt' | 'updatedAt'>>,
@@ -32,9 +54,21 @@ interface SettingsViewProps {
   onLogout: () => Promise<void>;
 }
 
+const SKIN_PREVIEW_ACCENT: Record<ThemeId, string> = {
+  premium: '#2563EB',
+  cockpit: '#06B6D4',
+  glass: '#38BDF8',
+  minimal: '#64748B',
+  racing: '#E11D48',
+};
+
 export const SettingsView: React.FC<SettingsViewProps> = ({
   user,
   settings,
+  themeSkin,
+  onChangeThemeSkin,
+  density,
+  onChangeDensity,
   customLogoUrl,
   onUpdateSettings,
   onUploadLogo,
@@ -67,72 +101,63 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-      {/* Account & Trademark Branding */}
-      <div className="space-y-5">
-        <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0F1520]/95 p-5 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="font-display text-lg font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-              <Shield className="h-5 w-5 text-blue-500" />
-              <span>Account &amp; Security</span>
-            </h2>
-            <PWAInstallButton compact />
-          </div>
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      {/* Left Column: Account & Trademark Branding */}
+      <div className="space-y-4">
+        <Card className="space-y-4">
+          <SectionHeader
+            title="Account & Security"
+            icon={Shield}
+            actions={<PWAInstallButton compact />}
+          />
 
-          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080C14] p-4 space-y-2 text-xs">
-            <div className="flex justify-between">
-              <span className="text-slate-500">Driver Name</span>
-              <span className="font-semibold text-slate-900 dark:text-white">
-                {settings.displayName}
-              </span>
+          <CardList>
+            <div className="flex items-center justify-between gap-3 bg-inset px-3.5 py-2.5 text-body">
+              <span className="text-ink-3">Driver Name</span>
+              <span className="truncate font-semibold text-ink">{settings.displayName}</span>
             </div>
-            <div className="flex justify-between">
-              <span className="text-slate-500">Email</span>
-              <span className="font-mono-tabular text-slate-900 dark:text-white">
-                {user.email}
-              </span>
+            <div className="flex items-center justify-between gap-3 bg-inset px-3.5 py-2.5 text-body">
+              <span className="text-ink-3">Email</span>
+              <span className="tabular truncate text-ink">{user.email}</span>
             </div>
-            <div className="flex items-center justify-between pt-1">
-              <span className="text-slate-500">Email Verification</span>
+            <div className="flex items-center justify-between gap-3 bg-inset px-3.5 py-2.5 text-body">
+              <span className="text-ink-3">Email Verification</span>
               {user.emailVerified ? (
-                <span className="inline-flex items-center gap-1 text-emerald-500 font-semibold">
-                  <CheckCircle2 className="h-3.5 w-3.5" /> Verified
-                </span>
+                <StatusPill label="Verified" tone="ok" icon={CheckCircle2} />
               ) : (
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="sm"
                   onClick={() => void handleResendVerification()}
-                  className="text-cyan-400 hover:text-cyan-300 font-semibold cursor-pointer"
+                  className="text-accent"
                 >
                   Unverified — Resend Link
-                </button>
+                </Button>
               )}
             </div>
-            {verifyNotice && <p className="text-cyan-400 pt-1">{verifyNotice}</p>}
-          </div>
+          </CardList>
 
-          <button
-            type="button"
+          {verifyNotice && <p className="text-body text-accent">{verifyNotice}</p>}
+
+          <Button
+            variant="danger"
+            fullWidth
+            icon={LogOut}
             onClick={() => void onLogout()}
-            className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border border-red-500/40 bg-red-950/20 px-4 py-2.5 text-sm font-semibold text-red-500 dark:text-red-300 hover:bg-red-950/40 transition-colors cursor-pointer"
           >
-            <LogOut className="h-4 w-4" />
-            <span>Sign Out of RAMTi AUTOSYNC</span>
-          </button>
-        </section>
+            Sign Out of RAMTi AUTOSYNC
+          </Button>
+        </Card>
 
         {/* Official RAMTi Trademark Logo Upload */}
-        <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0F1520]/95 p-5 space-y-4">
-          <div>
-            <h3 className="font-display text-base font-semibold text-slate-900 dark:text-white">
-              Official RAMTi Trademark Logo
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Upload your original RAMTi trademark emblem (PNG, SVG, JPG, or WebP) to replace the default metallic badge across the intro screen and cockpit.
-            </p>
-          </div>
+        <Card className="space-y-4">
+          <SectionHeader
+            title="Official RAMTi Trademark Logo"
+            subtitle="Upload your original RAMTi trademark emblem (PNG, SVG, JPG, or WebP) to replace the default metallic badge across the intro screen and cockpit."
+            dense
+          />
 
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
             <RamtiLogo customLogoUrl={customLogoUrl} size="lg" />
             <div className="flex flex-wrap gap-2">
               <input
@@ -142,152 +167,178 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 onChange={handleFileChange}
                 className="hidden"
               />
-              <button
-                type="button"
+              <Button
+                variant="primary"
+                size="sm"
+                icon={ImagePlus}
                 onClick={() => fileRef.current?.click()}
-                className="min-h-[40px] inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-500 transition-colors cursor-pointer"
               >
-                <ImagePlus className="h-4 w-4" />
-                <span>Upload RAMTi Logo</span>
-              </button>
+                Upload RAMTi Logo
+              </Button>
               {customLogoUrl && (
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon={RotateCcw}
                   onClick={() => {
                     onResetLogo();
                     setLogoStatus('Restored default metallic RAMTi badge.');
                   }}
-                  className="min-h-[40px] inline-flex items-center gap-2 rounded-xl border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                 >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  <span>Reset</span>
-                </button>
+                  Reset
+                </Button>
               )}
             </div>
           </div>
-          {logoStatus && <p className="text-xs text-cyan-400">{logoStatus}</p>}
-        </section>
+          {logoStatus && <p className="text-body text-accent">{logoStatus}</p>}
+        </Card>
+
+        {/* Cockpit Skin Selector (5 Visual Palettes) */}
+        <Card className="space-y-4">
+          <SectionHeader
+            title="Cockpit Skin & Palette"
+            subtitle="Switch surface finish, glow depth, and highlight polarity without changing any instrument layout."
+            icon={Palette}
+            dense
+          />
+
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {THEMES.map((skin) => {
+              const active = themeSkin === skin.id;
+              return (
+                <button
+                  key={skin.id}
+                  type="button"
+                  onClick={() => onChangeThemeSkin(skin.id)}
+                  aria-pressed={active}
+                  className={cn(
+                    'flex cursor-pointer flex-col items-start gap-1 rounded-md border p-3 text-left transition-colors',
+                    active
+                      ? 'border-accent-line bg-accent-soft/60 shadow-[var(--shadow-glow)]'
+                      : 'border-line bg-inset hover:border-line-strong hover:bg-raised/60',
+                  )}
+                >
+                  <div className="flex w-full items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-2 font-display text-body font-semibold text-ink">
+                      <span
+                        aria-hidden="true"
+                        className="h-2.5 w-2.5 shrink-0 rounded-full"
+                        style={{ backgroundColor: SKIN_PREVIEW_ACCENT[skin.id] }}
+                      />
+                      <span>{skin.label}</span>
+                    </span>
+                    {active && <Check className="h-4 w-4 shrink-0 text-accent" />}
+                  </div>
+                  <span className="text-micro normal-case tracking-normal text-ink-3 [text-wrap:pretty]">
+                    {skin.description}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </Card>
       </div>
 
-      {/* Cockpit, Voice & Adapter Preferences */}
-      <div className="space-y-5">
-        <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0F1520]/95 p-5 space-y-4">
-          <h2 className="font-display text-lg font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-            <Volume2 className="h-5 w-5 text-cyan-500" />
-            <span>Voice Assistant &amp; Announcements</span>
-          </h2>
+      {/* Right Column: Voice, Units, Theme & Adapter Preferences */}
+      <div className="space-y-4">
+        <Card className="space-y-4">
+          <SectionHeader title="Voice Assistant & Announcements" icon={Volume2} />
 
-          <div className="space-y-3 text-sm">
-            <label className="flex items-center justify-between gap-3 cursor-pointer">
-              <div>
-                <div className="font-medium text-slate-900 dark:text-slate-100">
-                  Automatic Welcome Announcement
-                </div>
-                <div className="text-xs text-slate-500">
-                  Speaks only once after BLE connect, ELM327 init, and valid ECU response.
-                </div>
-              </div>
+          <div className="divide-y divide-line">
+            <SettingRow
+              title="Automatic Welcome Announcement"
+              description="Speaks only once after BLE connect, ELM327 init, and valid ECU response."
+            >
               <input
                 type="checkbox"
                 checked={settings.spokenWelcome}
                 onChange={(e) => void onUpdateSettings({ spokenWelcome: e.target.checked })}
-                className="h-5 w-5 accent-blue-600"
+                className="switch"
+                aria-label="Automatic Welcome Announcement"
               />
-            </label>
+            </SettingRow>
 
-            <label className="flex items-center justify-between gap-3 cursor-pointer">
-              <div>
-                <div className="font-medium text-slate-900 dark:text-slate-100">
-                  Voice Synthesis Output
-                </div>
-                <div className="text-xs text-slate-500">
-                  Speak replies from RAMTi Voice Assistant aloud.
-                </div>
-              </div>
+            <SettingRow
+              title="Voice Synthesis Output"
+              description="Speak replies from RAMTi Voice Assistant aloud."
+            >
               <input
                 type="checkbox"
                 checked={settings.voiceEnabled}
                 onChange={(e) => void onUpdateSettings({ voiceEnabled: e.target.checked })}
-                className="h-5 w-5 accent-blue-600"
+                className="switch"
+                aria-label="Voice Synthesis Output"
               />
-            </label>
+            </SettingRow>
 
-            <div className="flex items-center justify-between gap-3 pt-1">
-              <span className="font-medium text-slate-900 dark:text-slate-100">
-                Assistant Language
-              </span>
-              <select
+            <SettingRow title="Assistant Language">
+              <Select
                 value={settings.language}
                 onChange={(e) =>
                   void onUpdateSettings({ language: e.target.value as AppLanguage })
                 }
-                className="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#080C14] px-3 py-2 text-xs text-slate-900 dark:text-white"
+                aria-label="Assistant Language"
+                className="h-9 min-w-[180px]"
               >
                 <option value="en-US">English (en-US)</option>
                 <option value="fil-PH">Filipino / Taglish (fil-PH)</option>
-              </select>
-            </div>
+              </Select>
+            </SettingRow>
           </div>
-        </section>
+        </Card>
 
-        <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0F1520]/95 p-5 space-y-4">
-          <h2 className="font-display text-lg font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-            <Sliders className="h-5 w-5 text-blue-500" />
-            <span>Dashboard, Units &amp; Adapter Timing</span>
-          </h2>
+        <Card className="space-y-4">
+          <SectionHeader title="Dashboard, Units & Adapter Timing" icon={Sliders} />
 
-          <div className="space-y-4 text-sm">
-            <div className="flex items-center justify-between gap-3">
-              <span className="font-medium text-slate-900 dark:text-slate-100">
-                Measurement Units
-              </span>
-              <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-[#080C14] p-0.5 text-xs">
-                {(['metric', 'imperial'] as MeasurementUnits[]).map((u) => (
-                  <button
-                    key={u}
-                    type="button"
-                    onClick={() => void onUpdateSettings({ units: u })}
-                    className={`px-3 py-1.5 rounded-md font-medium capitalize cursor-pointer ${
-                      settings.units === u
-                        ? 'bg-blue-600 text-white'
-                        : 'text-slate-600 dark:text-slate-400'
-                    }`}
-                  >
-                    {u === 'metric' ? 'Metric (km/h, °C)' : 'Imperial (mph, °F)'}
-                  </button>
-                ))}
+          <div className="divide-y divide-line">
+            <div className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <div className="text-body font-medium text-ink">Display Density</div>
+                <div className="text-micro normal-case tracking-normal text-ink-3">
+                  Compact fits all cockpit monitoring in one viewport across mobile, tablet, and desktop.
+                </div>
               </div>
+              <SegmentedControl
+                ariaLabel="Display Density"
+                value={density}
+                onChange={onChangeDensity}
+                options={[
+                  { value: 'compact', label: 'Compact', icon: LayoutGrid },
+                  { value: 'standard', label: 'Standard', icon: Rows3 },
+                ]}
+              />
             </div>
 
-            <div className="flex items-center justify-between gap-3">
-              <span className="font-medium text-slate-900 dark:text-slate-100">
-                Cockpit Theme
-              </span>
-              <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-[#080C14] p-0.5 text-xs">
-                {(['dark', 'light'] as ThemeMode[]).map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    onClick={() => void onUpdateSettings({ theme: t })}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md font-medium capitalize cursor-pointer ${
-                      settings.theme === t
-                        ? 'bg-blue-600 text-white'
-                        : 'text-slate-600 dark:text-slate-400'
-                    }`}
-                  >
-                    {t === 'dark' ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
-                    <span>{t === 'dark' ? 'Carbon Dark' : 'Daylight'}</span>
-                  </button>
-                ))}
-              </div>
+            <div className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+              <span className="text-body font-medium text-ink">Measurement Units</span>
+              <SegmentedControl
+                ariaLabel="Measurement Units"
+                value={settings.units}
+                onChange={(u: MeasurementUnits) => void onUpdateSettings({ units: u })}
+                options={[
+                  { value: 'metric', label: 'Metric (km/h, °C)' },
+                  { value: 'imperial', label: 'Imperial (mph, °F)' },
+                ]}
+              />
             </div>
 
-            <div>
-              <div className="flex justify-between text-xs mb-1">
-                <span className="font-medium text-slate-700 dark:text-slate-300">
-                  OBD2 Polling Interval
-                </span>
-                <span className="font-mono-tabular text-cyan-500">
+            <div className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+              <span className="text-body font-medium text-ink">Lighting Polarity</span>
+              <SegmentedControl
+                ariaLabel="Lighting Polarity"
+                value={settings.theme}
+                onChange={(t: ThemeMode) => void onUpdateSettings({ theme: t })}
+                options={[
+                  { value: 'dark', label: 'Carbon Dark', icon: Moon },
+                  { value: 'light', label: 'Daylight', icon: Sun },
+                ]}
+              />
+            </div>
+
+            <div className="space-y-2 py-3">
+              <div className="flex items-center justify-between gap-2 text-body">
+                <span className="font-medium text-ink">OBD2 Polling Interval</span>
+                <span className="tabular text-micro font-semibold text-accent">
                   {settings.pollingIntervalMs} ms
                 </span>
               </div>
@@ -300,16 +351,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 onChange={(e) =>
                   void onUpdateSettings({ pollingIntervalMs: Number(e.target.value) })
                 }
-                className="w-full accent-blue-600"
+                aria-label="OBD2 Polling Interval"
+                className="w-full"
               />
             </div>
 
-            <div>
-              <div className="flex justify-between text-xs mb-1">
-                <span className="font-medium text-slate-700 dark:text-slate-300">
-                  Stale-Data Watchdog Threshold
-                </span>
-                <span className="font-mono-tabular text-cyan-500">
+            <div className="space-y-2 pt-3">
+              <div className="flex items-center justify-between gap-2 text-body">
+                <span className="font-medium text-ink">Stale-Data Watchdog Threshold</span>
+                <span className="tabular text-micro font-semibold text-accent">
                   {(settings.staleThresholdMs / 1000).toFixed(1)} s
                 </span>
               </div>
@@ -322,11 +372,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 onChange={(e) =>
                   void onUpdateSettings({ staleThresholdMs: Number(e.target.value) })
                 }
-                className="w-full accent-blue-600"
+                aria-label="Stale-Data Watchdog Threshold"
+                className="w-full"
               />
             </div>
           </div>
-        </section>
+        </Card>
       </div>
     </div>
   );

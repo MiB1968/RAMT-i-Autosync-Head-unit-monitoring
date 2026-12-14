@@ -10,10 +10,12 @@ export const OfflineIndicator: React.FC = () => {
   return (
     <div
       role="status"
-      className="fixed bottom-20 md:bottom-4 left-4 z-50 flex items-center gap-2 rounded-lg border border-amber-500/40 bg-amber-950/95 px-3.5 py-2 text-xs font-medium text-amber-200 shadow-lg backdrop-blur-md"
+      className="fixed bottom-20 left-4 z-50 flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-md border border-warn/35 bg-surface/95 px-3 py-2 text-body font-medium text-warn shadow-e2 backdrop-blur-md md:bottom-4"
     >
-      <WifiOff className="h-4 w-4 text-amber-400 shrink-0" />
-      <span>Offline Mode — Local cockpit active; cloud sync resumes when online.</span>
+      <WifiOff className="h-4 w-4 shrink-0 text-warn" aria-hidden="true" />
+      <span className="truncate">
+        Offline Mode — Local cockpit active; cloud sync resumes when online.
+      </span>
     </div>
   );
 };

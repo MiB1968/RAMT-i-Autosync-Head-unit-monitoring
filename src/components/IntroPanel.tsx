@@ -1,8 +1,9 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { ArrowRight, LogIn, ShieldCheck, Bluetooth, Mic } from 'lucide-react';
-import { RamtiLogo } from './RamtiLogo';
+import { ArrowRight, Bluetooth, LogIn, Mic, ShieldCheck } from 'lucide-react';
+import { Button, Card } from '../ui';
 import { PWAInstallButton } from './PWAInstallButton';
+import { RamtiLogo } from './RamtiLogo';
 
 interface IntroPanelProps {
   customLogoUrl: string | null;
@@ -16,129 +17,136 @@ export const IntroPanel: React.FC<IntroPanelProps> = ({
   onLogin,
 }) => {
   return (
-    <div className="min-h-screen carbon-surface text-slate-100 flex flex-col justify-between relative overflow-hidden">
-      {/* Subtle metallic ambient glow */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-40 left-1/2 -translate-x-1/2 h-[420px] w-[760px] rounded-full bg-blue-600/12 blur-[120px]"
-      />
-
-      {/* Minimal top strip */}
-      <header className="relative z-10 w-full max-w-6xl mx-auto px-6 py-5 flex items-center justify-between gap-4">
+    <div className="app-bg app-weave relative flex min-h-dvh flex-col justify-between overflow-x-hidden text-ink">
+      {/* Top strip */}
+      <header className="relative z-10 mx-auto flex w-full max-w-[1240px] items-center justify-between gap-4 border-b border-line px-4 py-3 [@media(max-height:520px)]:py-2">
         <RamtiLogo customLogoUrl={customLogoUrl} size="sm" showWordmark />
-        <div className="flex items-center gap-3">
+        <div className="flex shrink-0 items-center gap-2">
           <PWAInstallButton compact />
-          <button
-            type="button"
-            onClick={onLogin}
-            className="px-4 py-2 text-sm font-medium text-slate-200 hover:text-white border border-slate-700/70 rounded-lg hover:border-slate-500 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
+          <Button variant="secondary" size="sm" icon={LogIn} onClick={onLogin}>
             Login
-          </button>
+          </Button>
         </div>
       </header>
 
-      {/* Main Hero Instrumentation Showcase */}
-      <main className="relative z-10 flex-1 flex items-center justify-center px-6 py-8">
-        <div className="w-full max-w-4xl mx-auto flex flex-col items-center text-center">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.94 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-            className="mb-6"
-          >
-            <RamtiLogo customLogoUrl={customLogoUrl} size="xl" />
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
-          >
-            <h1 className="font-display text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight bg-gradient-to-b from-white via-slate-200 to-slate-400 bg-clip-text text-transparent">
-              RAMTi
-            </h1>
-            <p className="mt-2 text-sm sm:text-base font-medium tracking-wide text-cyan-300/90">
-              Ruben AutoMotive Modern Technology Innovation
-            </p>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: 0.14, ease: [0.16, 1, 0.3, 1] }}
-            className="mt-6 max-w-2xl"
-          >
-            <p className="font-display text-lg sm:text-xl md:text-2xl font-semibold tracking-tight text-slate-100 [text-wrap:balance]">
-              SMARTER VEHICLE MONITORING. CONNECTED AUTOMOTIVE INTELLIGENCE.
-            </p>
-            <p className="mt-3 text-base sm:text-lg text-slate-300">
-              Welcome to <span className="font-semibold text-white">RAMTi AUTOSYNC</span>.
-            </p>
-          </motion.div>
-
-          {/* Primary non-blocking actions */}
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4 w-full sm:w-auto"
-          >
-            <button
-              type="button"
-              onClick={onGetStarted}
-              className="w-full sm:w-auto min-w-[200px] min-h-[48px] inline-flex items-center justify-center gap-2.5 rounded-xl bg-blue-600 px-7 py-3.5 text-sm font-semibold tracking-wide text-white shadow-[0_0_28px_rgba(37,99,235,0.35)] hover:bg-blue-500 active:scale-[0.99] transition-all whitespace-nowrap cursor-pointer"
+      {/* Hero instrumentation showcase — adapts cleanly between portrait stack & wide landscape */}
+      <main className="relative z-10 mx-auto flex w-full max-w-[1240px] flex-1 items-center px-4 py-6 [@media(max-height:520px)]:py-3">
+        <div className="grid w-full grid-cols-1 items-center gap-6 lg:grid-cols-12 lg:gap-8">
+          {/* Left / Top Hero Identity */}
+          <div className="flex flex-col items-center text-center lg:col-span-7 lg:items-start lg:text-left">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.94 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+              className="mb-4 [@media(max-height:520px)]:mb-2"
             >
-              <span>GET STARTED</span>
-              <ArrowRight className="h-4 w-4" />
-            </button>
+              <RamtiLogo
+                customLogoUrl={customLogoUrl}
+                size="xl"
+                className="[@media(max-height:520px)]:scale-75"
+              />
+            </motion.div>
 
-            <button
-              type="button"
-              onClick={onLogin}
-              className="w-full sm:w-auto min-w-[200px] min-h-[48px] inline-flex items-center justify-center gap-2.5 rounded-xl border border-slate-600/80 bg-[#0F1520]/90 px-7 py-3.5 text-sm font-semibold tracking-wide text-slate-100 hover:border-cyan-400/70 hover:bg-[#151E2E] active:scale-[0.99] transition-all whitespace-nowrap cursor-pointer"
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.35, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
             >
-              <LogIn className="h-4 w-4 text-cyan-400" />
-              <span>LOGIN</span>
-            </button>
-          </motion.div>
-
-          {/* Clean architectural capability highlights */}
-          <div className="mt-12 grid grid-cols-1 sm:grid-cols-3 gap-4 w-full max-w-3xl text-left">
-            <div className="rounded-xl border border-slate-800 bg-[#0F1520]/85 p-4">
-              <div className="flex items-center gap-2 text-cyan-400 mb-1.5">
-                <Bluetooth className="h-4 w-4 shrink-0" />
-                <span className="text-sm font-semibold text-slate-100">BLE OBD2 Telemetry</span>
-              </div>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Dedicated BLE ELM327 adapter link with strict ECU PID discovery and data freshness checks.
+              <h1 className="font-display text-[2.25rem] font-bold leading-none tracking-tight text-ink sm:text-[3rem] [@media(max-height:520px)]:text-[2rem]">
+                RAMTi
+              </h1>
+              <p className="micro mt-2 text-accent">
+                Ruben AutoMotive Modern Technology Innovation
               </p>
-            </div>
+            </motion.div>
 
-            <div className="rounded-xl border border-slate-800 bg-[#0F1520]/85 p-4">
-              <div className="flex items-center gap-2 text-blue-400 mb-1.5">
-                <Mic className="h-4 w-4 shrink-0" />
-                <span className="text-sm font-semibold text-slate-100">English &amp; Taglish Voice</span>
-              </div>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Hands-free cockpit assistant grounded strictly in validated live engine telemetry.
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.35, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
+              className="mt-4 max-w-2xl [@media(max-height:520px)]:mt-2"
+            >
+              <p className="font-display text-title font-semibold tracking-tight text-ink [text-wrap:balance] sm:text-[1.25rem]">
+                SMARTER VEHICLE MONITORING. CONNECTED AUTOMOTIVE INTELLIGENCE.
               </p>
-            </div>
+              <p className="mt-2 text-body text-ink-2">
+                Welcome to <span className="font-semibold text-ink">RAMTi AUTOSYNC</span>.
+              </p>
+            </motion.div>
 
-            <div className="rounded-xl border border-slate-800 bg-[#0F1520]/85 p-4">
-              <div className="flex items-center gap-2 text-emerald-400 mb-1.5">
-                <ShieldCheck className="h-4 w-4 shrink-0" />
-                <span className="text-sm font-semibold text-slate-100">Cloud Sync &amp; Demo Mode</span>
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.35, delay: 0.18, ease: [0.16, 1, 0.3, 1] }}
+              className="mt-6 flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row [@media(max-height:520px)]:mt-4"
+            >
+              <Button
+                variant="primary"
+                trailingIcon={ArrowRight}
+                onClick={onGetStarted}
+                className="w-full min-w-[180px] sm:w-auto"
+              >
+                GET STARTED
+              </Button>
+              <Button
+                variant="secondary"
+                icon={LogIn}
+                onClick={onLogin}
+                className="w-full min-w-[160px] sm:w-auto"
+              >
+                LOGIN
+              </Button>
+            </motion.div>
+          </div>
+
+          {/* Right / Bottom Architecture Highlights */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:col-span-5 lg:grid-cols-1">
+            <Card glass className="flex items-start gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-accent-line bg-accent-soft text-accent">
+                <Bluetooth className="h-4 w-4" aria-hidden="true" />
               </div>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Firebase-secured vehicle profiles and session logs, plus isolated simulation testing.
-              </p>
-            </div>
+              <div className="min-w-0">
+                <div className="font-display text-body font-semibold text-ink">
+                  BLE OBD2 Telemetry
+                </div>
+                <p className="mt-0.5 text-body text-ink-2 [text-wrap:pretty]">
+                  Dedicated BLE ELM327 adapter link with ECU PID bitmask discovery and stale-data checks.
+                </p>
+              </div>
+            </Card>
+
+            <Card glass className="flex items-start gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-accent-line bg-accent-soft text-accent">
+                <Mic className="h-4 w-4" aria-hidden="true" />
+              </div>
+              <div className="min-w-0">
+                <div className="font-display text-body font-semibold text-ink">
+                  English &amp; Taglish Voice
+                </div>
+                <p className="mt-0.5 text-body text-ink-2 [text-wrap:pretty]">
+                  Hands-free cockpit assistant grounded strictly in validated live engine telemetry.
+                </p>
+              </div>
+            </Card>
+
+            <Card glass className="flex items-start gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-ok/35 bg-ok-soft text-ok">
+                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+              </div>
+              <div className="min-w-0">
+                <div className="font-display text-body font-semibold text-ink">
+                  Cloud Sync &amp; Demo Mode
+                </div>
+                <p className="mt-0.5 text-body text-ink-2 [text-wrap:pretty]">
+                  Firebase-secured vehicle profiles and session logs, plus isolated simulation testing.
+                </p>
+              </div>
+            </Card>
           </div>
         </div>
       </main>
 
-      <footer className="relative z-10 w-full max-w-6xl mx-auto px-6 py-4 border-t border-slate-800/70 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
+      <footer className="relative z-10 mx-auto flex w-full max-w-[1240px] flex-col items-center justify-between gap-2 border-t border-line px-4 py-3 text-micro normal-case tracking-normal text-ink-3 sm:flex-row">
         <span>RAMTi · Ruben AutoMotive Modern Technology Innovation</span>
         <span>Installable Automotive PWA · Tablet, Android &amp; Desktop</span>
       </footer>

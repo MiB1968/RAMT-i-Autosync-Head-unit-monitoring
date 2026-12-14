@@ -1,5 +1,6 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { AlertTriangle, RotateCcw } from 'lucide-react';
+import { Button, Card } from '../ui';
 
 interface Props {
   children: ReactNode;
@@ -49,24 +50,21 @@ export class ErrorBoundary extends Component<Props, State> {
       }
 
       return (
-        <div className="min-h-screen carbon-surface flex items-center justify-center p-6 text-slate-100">
-          <div className="w-full max-w-lg rounded-2xl border border-slate-700/60 bg-[#0F1520] p-8 shadow-2xl">
-            <div className="flex items-center gap-3 text-red-400 mb-4">
-              <AlertTriangle className="h-6 w-6 shrink-0" />
-              <h2 className="font-display text-xl font-semibold">Application Recovery Required</h2>
+        <div className="app-bg app-weave flex min-h-dvh items-center justify-center p-4 text-ink">
+          <Card glass className="relative z-10 w-full max-w-lg p-6 shadow-e2">
+            <div className="mb-3 flex items-center gap-2.5 text-danger">
+              <AlertTriangle className="h-5 w-5 shrink-0" />
+              <h2 className="font-display text-title font-semibold text-ink">
+                Application Recovery Required
+              </h2>
             </div>
-            <p className="text-sm text-slate-300 leading-relaxed mb-6 break-words">
+            <p className="mb-6 break-words text-body leading-relaxed text-ink-2">
               {friendlyMessage}
             </p>
-            <button
-              type="button"
-              onClick={this.handleReset}
-              className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-500 transition-colors"
-            >
-              <RotateCcw className="h-4 w-4" />
+            <Button variant="primary" icon={RotateCcw} onClick={this.handleReset}>
               Reload RAMTi AUTOSYNC
-            </button>
-          </div>
+            </Button>
+          </Card>
         </div>
       );
     }

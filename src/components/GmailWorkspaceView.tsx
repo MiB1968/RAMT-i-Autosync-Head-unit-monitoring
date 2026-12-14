@@ -24,6 +24,18 @@ import {
   trashGmailMessage,
 } from '../services/gmailService';
 import { GoogleSignInButton } from './GoogleSignInButton';
+import {
+  Button,
+  Card,
+  CardList,
+  cn,
+  Field,
+  Input,
+  SearchInput,
+  SectionHeader,
+  StatusPill,
+  Textarea,
+} from '../ui';
 
 export interface GmailComposeDraft {
   to: string;
@@ -36,6 +48,7 @@ interface GmailWorkspaceViewProps {
   isConnecting: boolean;
   authNotice: string | null;
   initialDraft: GmailComposeDraft | null;
+  compact?: boolean;
   onClearInitialDraft: () => void;
   onConnectGmail: () => Promise<void>;
   onTokenExpired: () => void;
@@ -51,6 +64,7 @@ export const GmailWorkspaceView: React.FC<GmailWorkspaceViewProps> = ({
   isConnecting,
   authNotice,
   initialDraft,
+  compact = false,
   onClearInitialDraft,
   onConnectGmail,
   onTokenExpired,
@@ -220,22 +234,23 @@ export const GmailWorkspaceView: React.FC<GmailWorkspaceViewProps> = ({
   // Signed-out / No Gmail Token State
   if (!accessToken) {
     return (
-      <div className="max-w-xl mx-auto my-8 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0F1520]/95 p-8 text-center space-y-5 shadow-xl">
-        <div className="mx-auto h-14 w-14 rounded-2xl border border-blue-500/30 bg-blue-600/10 flex items-center justify-center text-blue-500">
+      <Card glass className="mx-auto my-6 max-w-xl space-y-5 p-6 text-center shadow-e2 sm:p-8">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-lg border border-accent-line bg-accent-soft text-accent">
           <Mail className="h-7 w-7" />
         </div>
         <div>
-          <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
+          <h2 className="font-display text-title font-bold text-ink">
             Connect Gmail to RAMTi AUTOSYNC
           </h2>
-          <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-            Sign in with Google to view your Gmail messages and email validated OBD2 vehicle monitoring reports directly from the cockpit.
+          <p className="mt-2 text-body leading-relaxed text-ink-2">
+            Sign in with Google to view your Gmail messages and email validated OBD2 vehicle
+            monitoring reports directly from the cockpit.
           </p>
         </div>
 
         {authNotice && (
-          <div className="flex items-start gap-2 rounded-xl border border-amber-500/40 bg-amber-950/30 p-3 text-left text-xs text-amber-200">
-            <AlertCircle className="h-4 w-4 text-amber-400 shrink-0 mt-0.5" />
+          <div className="flex items-start gap-2 rounded-md border border-warn/35 bg-warn-soft p-3 text-left text-body text-warn">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>{authNotice}</span>
           </div>
         )}
@@ -244,198 +259,187 @@ export const GmailWorkspaceView: React.FC<GmailWorkspaceViewProps> = ({
           <GoogleSignInButton onClick={() => void onConnectGmail()} loading={isConnecting} />
         </div>
 
-        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+        <p className="text-micro normal-case tracking-normal text-ink-3">
           OAuth access tokens are stored strictly in memory for this session and cleared on sign out.
         </p>
-      </div>
+      </Card>
     );
   }
 
   return (
-    <div className="space-y-5">
+    <div className={compact ? 'space-y-3' : 'space-y-4'}>
       {/* Top Toolbar */}
-      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0F1520]/95 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="font-display text-lg font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-            <Mail className="h-5 w-5 text-cyan-500" />
-            <span>Gmail Diagnostics &amp; Inbox</span>
-          </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-mono-tabular">
-            {profileEmail ? `Connected mailbox: ${profileEmail}` : 'Loading mailbox profile...'}
-          </p>
-        </div>
+      <Card
+        padded={!compact}
+        className={cn(
+          'flex flex-col justify-between gap-3 sm:flex-row sm:items-center',
+          compact && 'p-3',
+        )}
+      >
+        <SectionHeader
+          title="Gmail Diagnostics & Inbox"
+          subtitle={profileEmail ? `Connected mailbox: ${profileEmail}` : 'Loading mailbox profile...'}
+          icon={Mail}
+          dense={compact}
+          className="min-w-0 flex-1"
+        />
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => void loadMailbox(searchQuery)}
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={RefreshCw}
             disabled={loadingList}
-            className="min-h-[42px] inline-flex items-center gap-2 rounded-xl border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            onClick={() => void loadMailbox(searchQuery)}
+            className={loadingList ? '[&_svg]:animate-spin' : undefined}
           >
-            <RefreshCw className={`h-4 w-4 ${loadingList ? 'animate-spin' : ''}`} />
-            <span>Refresh</span>
-          </button>
-
-          <button
-            type="button"
+            Refresh
+          </Button>
+          <Button
+            variant="primary"
+            size="sm"
+            icon={Send}
             onClick={() => setShowCompose(true)}
-            className="min-h-[42px] inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-500 cursor-pointer"
           >
-            <Send className="h-4 w-4" />
-            <span>Compose Email</span>
-          </button>
+            Compose Email
+          </Button>
         </div>
-      </div>
+      </Card>
 
       {error && (
-        <div className="flex items-start justify-between gap-3 rounded-xl border border-red-500/40 bg-red-950/40 p-4 text-xs text-red-200">
+        <div className="flex items-start justify-between gap-3 rounded-md border border-danger/35 bg-danger-soft p-3.5 text-body text-danger">
           <div className="flex items-start gap-2.5">
-            <AlertCircle className="h-4 w-4 text-red-400 shrink-0 mt-0.5" />
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>{error}</span>
           </div>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => void onConnectGmail()}
-            className="shrink-0 font-semibold text-cyan-300 hover:underline cursor-pointer"
+            className="shrink-0 text-accent"
           >
             Reconnect
-          </button>
+          </Button>
         </div>
       )}
 
       {statusNotice && (
-        <div className="flex items-center gap-2.5 rounded-xl border border-emerald-500/40 bg-emerald-950/40 p-3.5 text-xs text-emerald-200">
-          <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+        <div className="flex items-center gap-2.5 rounded-md border border-ok/35 bg-ok-soft p-3.5 text-body text-ok">
+          <CheckCircle2 className="h-4 w-4 shrink-0" />
           <span>{statusNotice}</span>
         </div>
       )}
 
       {/* Compose Panel */}
       {showCompose && (
-        <form
-          onSubmit={handleRequestSend}
-          className="rounded-2xl border border-blue-500/40 bg-white dark:bg-[#0F1520] p-5 space-y-4"
-        >
-          <div className="flex items-center justify-between">
-            <h3 className="font-display text-base font-semibold text-slate-900 dark:text-white">
-              Compose Message
-            </h3>
-            <button
-              type="button"
-              onClick={() => setShowCompose(false)}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer"
-              aria-label="Close composer"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
-                Recipient (To)
-              </label>
-              <input
-                type="email"
-                value={toEmail}
-                onChange={(e) => setToEmail(e.target.value)}
-                placeholder="service@example.com"
-                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#080C14] px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
-                required
+        <Card glass className="border-accent-line">
+          <form onSubmit={handleRequestSend} className="space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <SectionHeader title="Compose Message" dense className="min-w-0 flex-1" />
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={X}
+                onClick={() => setShowCompose(false)}
+                aria-label="Close composer"
               />
             </div>
 
-            <div>
-              <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
-                Subject
-              </label>
-              <input
-                type="text"
-                value={subject}
-                onChange={(e) => setSubject(e.target.value)}
-                placeholder="RAMTi AUTOSYNC Vehicle Monitoring Report"
-                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#080C14] px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
-                required
-              />
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Field label="Recipient (To)" htmlFor="gmail-to">
+                <Input
+                  id="gmail-to"
+                  type="email"
+                  value={toEmail}
+                  onChange={(e) => setToEmail(e.target.value)}
+                  placeholder="service@example.com"
+                  required
+                />
+              </Field>
+
+              <Field label="Subject" htmlFor="gmail-subject">
+                <Input
+                  id="gmail-subject"
+                  type="text"
+                  value={subject}
+                  onChange={(e) => setSubject(e.target.value)}
+                  placeholder="RAMTi AUTOSYNC Vehicle Monitoring Report"
+                  required
+                />
+              </Field>
             </div>
-          </div>
 
-          <div>
-            <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
-              Message Body
-            </label>
-            <textarea
-              rows={6}
-              value={body}
-              onChange={(e) => setBody(e.target.value)}
-              placeholder="Write your message or diagnostic report..."
-              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#080C14] px-3.5 py-2.5 text-sm font-mono-tabular text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
-            />
-          </div>
+            <Field label="Message Body" htmlFor="gmail-body">
+              <Textarea
+                id="gmail-body"
+                rows={6}
+                value={body}
+                onChange={(e) => setBody(e.target.value)}
+                placeholder="Write your message or diagnostic report..."
+                className="tabular"
+              />
+            </Field>
 
-          <div className="flex justify-end gap-2.5">
-            <button
-              type="button"
-              onClick={() => setShowCompose(false)}
-              className="rounded-xl border border-slate-300 dark:border-slate-700 px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2 text-xs font-semibold text-white hover:bg-blue-500 cursor-pointer"
-            >
-              <Send className="h-3.5 w-3.5" />
-              <span>Review &amp; Send</span>
-            </button>
-          </div>
-        </form>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setShowCompose(false)}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" variant="primary" size="sm" icon={Send}>
+                Review &amp; Send
+              </Button>
+            </div>
+          </form>
+        </Card>
       )}
 
       {/* Search + Inbox / Message Detail Split */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0F1520]/95 p-4 space-y-3">
+      <div
+        className={cn(
+          'grid grid-cols-1 items-stretch lg:grid-cols-12',
+          compact ? 'gap-3' : 'gap-4',
+        )}
+      >
+        <Card
+          padded={!compact}
+          className={cn('flex flex-col gap-3 lg:col-span-5', compact && 'p-3')}
+        >
           <form
             onSubmit={(e) => {
               e.preventDefault();
               void loadMailbox(searchQuery);
             }}
-            className="flex gap-2"
+            className="flex items-center gap-2"
           >
-            <div className="relative flex-1">
-              <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search Gmail (e.g. RAMTi, service)..."
-                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#080C14] pl-8 pr-3 py-2 text-xs text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
-              />
-            </div>
-            <button
-              type="submit"
-              className="rounded-xl bg-slate-800 px-3.5 py-2 text-xs font-medium text-white hover:bg-slate-700 cursor-pointer"
-            >
+            <SearchInput
+              icon={Search}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search Gmail (e.g. RAMTi, service)..."
+              aria-label="Search Gmail messages"
+              className="flex-1"
+            />
+            <Button type="submit" variant="secondary" size="sm">
               Search
-            </button>
+            </Button>
           </form>
 
           {loadingList ? (
             <div className="space-y-2 py-2">
               {[1, 2, 3, 4].map((i) => (
-                <div
-                  key={i}
-                  className="h-16 rounded-xl bg-slate-100 dark:bg-slate-800/60 animate-pulse"
-                />
+                <div key={i} className="h-16 animate-pulse rounded-md border border-line bg-inset" />
               ))}
             </div>
           ) : messages.length === 0 ? (
-            <div className="py-12 text-center text-xs text-slate-500 space-y-2">
-              <Inbox className="h-6 w-6 mx-auto text-slate-400" />
+            <div className="flex flex-1 flex-col items-center justify-center space-y-2 py-12 text-center text-body text-ink-3">
+              <Inbox className="h-6 w-6 text-ink-3" />
               <p>No Gmail messages found matching this query.</p>
             </div>
           ) : (
-            <div className="space-y-2 max-h-[460px] overflow-y-auto">
+            <CardList className="max-h-[460px] overflow-y-auto [@media(max-height:520px)]:max-h-[260px]">
               {messages.map((msg) => {
                 const isSelected = selectedMessage?.id === msg.id;
                 return (
@@ -443,71 +447,74 @@ export const GmailWorkspaceView: React.FC<GmailWorkspaceViewProps> = ({
                     key={msg.id}
                     type="button"
                     onClick={() => void handleOpenMessage(msg)}
-                    className={`w-full text-left rounded-xl border p-3 transition-colors cursor-pointer ${
-                      isSelected
-                        ? 'border-blue-500 bg-blue-600/10'
-                        : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080C14] hover:border-slate-400 dark:hover:border-slate-700'
-                    }`}
+                    className={cn(
+                      'w-full cursor-pointer px-3.5 py-3 text-left transition-colors',
+                      isSelected ? 'bg-accent-soft/60' : 'bg-inset hover:bg-raised/60',
+                    )}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span
-                        className={`text-xs truncate ${
-                          msg.isUnread
-                            ? 'font-bold text-slate-900 dark:text-white'
-                            : 'font-medium text-slate-700 dark:text-slate-300'
-                        }`}
+                        className={cn(
+                          'truncate text-body',
+                          msg.isUnread ? 'font-bold text-ink' : 'font-medium text-ink-2',
+                        )}
                       >
                         {msg.from}
                       </span>
                       {msg.isUnread && (
-                        <span className="text-[10px] font-semibold text-cyan-500 shrink-0">
-                          UNREAD
-                        </span>
+                        <StatusPill label="UNREAD" tone="accent" dot={false} mono />
                       )}
                     </div>
-                    <div className="mt-0.5 text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
+                    <div className="mt-0.5 truncate text-body font-semibold text-ink">
                       {msg.subject}
                     </div>
-                    <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">
+                    <div className="mt-1 line-clamp-1 text-micro normal-case tracking-normal text-ink-3">
                       {msg.snippet}
                     </div>
                   </button>
                 );
               })}
-            </div>
+            </CardList>
           )}
-        </div>
+        </Card>
 
         {/* Message Detail Viewer */}
-        <div className="lg:col-span-7 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0F1520]/95 p-5 flex flex-col justify-between min-h-[380px]">
+        <Card
+          padded={!compact}
+          className={cn(
+            'flex flex-col justify-between lg:col-span-7 [@media(max-height:520px)]:min-h-[240px]',
+            compact ? 'min-h-[320px] p-3.5' : 'min-h-[380px]',
+          )}
+        >
           {loadingDetail ? (
-            <div className="flex-1 flex items-center justify-center gap-2 text-xs text-slate-400">
-              <Loader2 className="h-4 w-4 animate-spin text-cyan-400" />
+            <div className="flex flex-1 items-center justify-center gap-2 text-body text-ink-2">
+              <Loader2 className="h-4 w-4 animate-spin text-accent" />
               <span>Loading email content...</span>
             </div>
           ) : !selectedMessage ? (
-            <div className="flex-1 flex flex-col items-center justify-center text-center text-xs text-slate-500">
-              <MailOpen className="h-8 w-8 text-slate-400 mb-2" />
+            <div className="flex flex-1 flex-col items-center justify-center text-center text-body text-ink-3">
+              <MailOpen className="mb-2 h-8 w-8 text-ink-3" />
               <p>Select a message from the inbox to read its contents.</p>
             </div>
           ) : (
             <div className="space-y-4">
-              <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-200 dark:border-slate-800">
-                <div className="space-y-1 min-w-0">
-                  <h3 className="font-display text-base font-bold text-slate-900 dark:text-white">
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
+                <div className="min-w-0 space-y-1">
+                  <h3 className="font-display text-title font-bold text-ink">
                     {selectedMessage.subject}
                   </h3>
-                  <p className="text-xs text-slate-600 dark:text-slate-300 break-all">
-                    From: <strong>{selectedMessage.from}</strong>
+                  <p className="break-all text-body text-ink-2">
+                    From: <strong className="text-ink">{selectedMessage.from}</strong>
                   </p>
-                  <p className="text-[11px] font-mono-tabular text-slate-400">
+                  <p className="tabular text-micro normal-case tracking-normal text-ink-3">
                     {selectedMessage.date}
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
+                <div className="flex shrink-0 items-center gap-2">
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     onClick={() =>
                       setPendingMutation({
                         type: 'markRead',
@@ -515,95 +522,103 @@ export const GmailWorkspaceView: React.FC<GmailWorkspaceViewProps> = ({
                         markAsRead: selectedMessage.isUnread,
                       })
                     }
-                    className="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                   >
                     {selectedMessage.isUnread ? 'Mark Read' : 'Mark Unread'}
-                  </button>
-                  <button
-                    type="button"
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    icon={Trash2}
                     onClick={() =>
                       setPendingMutation({
                         type: 'trash',
                         message: selectedMessage,
                       })
                     }
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/40 px-3 py-1.5 text-xs font-medium text-red-500 hover:bg-red-950/30 cursor-pointer"
+                    className="border border-danger/35 text-danger hover:bg-danger-soft"
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    <span>Trash</span>
-                  </button>
+                    Trash
+                  </Button>
                 </div>
               </div>
 
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080C14] p-4 text-xs sm:text-sm text-slate-800 dark:text-slate-200 whitespace-pre-wrap leading-relaxed max-h-[360px] overflow-y-auto">
+              <Card
+                tone="inset"
+                className="max-h-[360px] overflow-y-auto whitespace-pre-wrap p-4 text-body leading-relaxed text-ink [@media(max-height:520px)]:max-h-[220px]"
+              >
                 {selectedMessage.bodyText || '(Empty message body)'}
-              </div>
+              </Card>
             </div>
           )}
-        </div>
+        </Card>
       </div>
 
       {/* Mandatory User Confirmation Dialog for Mutating/Destructive Gmail Actions */}
       {pendingMutation && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md rounded-2xl border border-slate-700 bg-[#0F1520] p-6 text-slate-100 shadow-2xl space-y-4">
-            <h3 className="font-display text-lg font-semibold text-white">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+          <Card glass className="max-h-[90dvh] w-full max-w-md space-y-4 overflow-y-auto p-6 shadow-e2">
+            <h3 className="font-display text-title font-semibold text-ink">
               {pendingMutation.type === 'send' && 'Confirm Sending Email'}
               {pendingMutation.type === 'trash' && 'Move Email to Trash?'}
               {pendingMutation.type === 'markRead' && 'Update Email Read Status?'}
             </h3>
 
-            <p className="text-xs text-slate-300 leading-relaxed">
+            <p className="text-body leading-relaxed text-ink-2">
               {pendingMutation.type === 'send' && (
                 <>
-                  Send email to <strong>{pendingMutation.to}</strong> with subject{' '}
-                  <strong>&ldquo;{pendingMutation.subject}&rdquo;</strong>?
+                  Send email to <strong className="text-ink">{pendingMutation.to}</strong> with
+                  subject{' '}
+                  <strong className="text-ink">&ldquo;{pendingMutation.subject}&rdquo;</strong>?
                 </>
               )}
               {pendingMutation.type === 'trash' && (
                 <>
-                  Move <strong>&ldquo;{pendingMutation.message.subject}&rdquo;</strong> from{' '}
-                  <strong>{pendingMutation.message.from}</strong> to Gmail Trash?
+                  Move{' '}
+                  <strong className="text-ink">
+                    &ldquo;{pendingMutation.message.subject}&rdquo;
+                  </strong>{' '}
+                  from <strong className="text-ink">{pendingMutation.message.from}</strong> to Gmail
+                  Trash?
                 </>
               )}
               {pendingMutation.type === 'markRead' && (
                 <>
-                  Mark <strong>&ldquo;{pendingMutation.message.subject}&rdquo;</strong> as{' '}
-                  <strong>{pendingMutation.markAsRead ? 'read' : 'unread'}</strong>?
+                  Mark{' '}
+                  <strong className="text-ink">
+                    &ldquo;{pendingMutation.message.subject}&rdquo;
+                  </strong>{' '}
+                  as{' '}
+                  <strong className="text-ink">
+                    {pendingMutation.markAsRead ? 'read' : 'unread'}
+                  </strong>
+                  ?
                 </>
               )}
             </p>
 
-            <div className="flex justify-end gap-2.5 pt-2">
-              <button
-                type="button"
+            <div className="flex justify-end gap-2 pt-2">
+              <Button
+                variant="secondary"
+                size="sm"
                 disabled={mutating}
                 onClick={() => setPendingMutation(null)}
-                className="rounded-xl border border-slate-700 px-4 py-2 text-xs font-medium text-slate-300 hover:bg-slate-800 cursor-pointer"
               >
                 Cancel
-              </button>
-              <button
-                type="button"
-                disabled={mutating}
+              </Button>
+              <Button
+                variant={pendingMutation.type === 'trash' ? 'danger' : 'primary'}
+                size="sm"
+                loading={mutating}
                 onClick={() => void executeConfirmedMutation()}
-                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold text-white cursor-pointer ${
-                  pendingMutation.type === 'trash'
-                    ? 'bg-red-600 hover:bg-red-500'
-                    : 'bg-blue-600 hover:bg-blue-500'
-                }`}
               >
-                {mutating && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                <span>
-                  {pendingMutation.type === 'send'
-                    ? 'Confirm & Send'
-                    : pendingMutation.type === 'trash'
-                      ? 'Confirm Trash'
-                      : 'Confirm'}
-                </span>
-              </button>
+                {pendingMutation.type === 'send'
+                  ? 'Confirm & Send'
+                  : pendingMutation.type === 'trash'
+                    ? 'Confirm Trash'
+                    : 'Confirm'}
+              </Button>
             </div>
-          </div>
+          </Card>
         </div>
       )}
     </div>

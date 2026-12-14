@@ -1,32 +1,38 @@
 import React from 'react';
 import { Loader2 } from 'lucide-react';
+import { cn } from '../ui';
 
 interface GoogleSignInButtonProps {
   onClick: () => void;
   loading?: boolean;
   label?: string;
+  className?: string;
 }
 
 export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
   onClick,
   loading = false,
   label = 'Sign in with Google',
+  className,
 }) => {
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={loading}
-      className="gsi-material-button inline-flex items-center justify-center gap-3 rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-medium text-[#1f1f1f] shadow-sm hover:bg-slate-50 active:bg-slate-100 disabled:opacity-60 transition-colors min-h-[44px] whitespace-nowrap cursor-pointer"
+      className={cn(
+        'gsi-material-button inline-flex min-h-11 cursor-pointer items-center justify-center gap-3 rounded-md border border-line-strong bg-surface px-4 text-body font-semibold text-ink shadow-e1 transition-colors duration-150 hover:border-accent-line hover:bg-raised disabled:pointer-events-none disabled:opacity-45 whitespace-nowrap',
+        className,
+      )}
     >
       {loading ? (
-        <Loader2 className="h-4 w-4 animate-spin text-slate-600" />
+        <Loader2 className="h-4 w-4 animate-spin text-accent" />
       ) : (
         <svg
           version="1.1"
           xmlns="http://www.w3.org/2000/svg"
           viewBox="0 0 48 48"
-          className="h-5 w-5 shrink-0 block"
+          className="block h-4 w-4 shrink-0"
           aria-hidden="true"
         >
           <path

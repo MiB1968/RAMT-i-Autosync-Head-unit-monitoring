@@ -33,9 +33,31 @@ export const GMAIL_SCOPES = [
   'https://www.googleapis.com/auth/gmail.settings.sharing',
 ] as const;
 
-function createGoogleGmailProvider(): GoogleAuthProvider {
+export const CALENDAR_SCOPES = [
+  'https://www.googleapis.com/auth/calendar',
+  'https://www.googleapis.com/auth/calendar.acls',
+  'https://www.googleapis.com/auth/calendar.acls.readonly',
+  'https://www.googleapis.com/auth/calendar.app.created',
+  'https://www.googleapis.com/auth/calendar.calendarlist',
+  'https://www.googleapis.com/auth/calendar.calendarlist.readonly',
+  'https://www.googleapis.com/auth/calendar.calendars',
+  'https://www.googleapis.com/auth/calendar.calendars.readonly',
+  'https://www.googleapis.com/auth/calendar.events',
+  'https://www.googleapis.com/auth/calendar.events.freebusy',
+  'https://www.googleapis.com/auth/calendar.events.owned',
+  'https://www.googleapis.com/auth/calendar.events.owned.readonly',
+  'https://www.googleapis.com/auth/calendar.events.public.readonly',
+  'https://www.googleapis.com/auth/calendar.events.readonly',
+  'https://www.googleapis.com/auth/calendar.freebusy',
+  'https://www.googleapis.com/auth/calendar.readonly',
+  'https://www.googleapis.com/auth/calendar.settings.readonly',
+] as const;
+
+export const GOOGLE_WORKSPACE_SCOPES = [...GMAIL_SCOPES, ...CALENDAR_SCOPES] as const;
+
+function createGoogleWorkspaceProvider(): GoogleAuthProvider {
   const provider = new GoogleAuthProvider();
-  for (const scope of GMAIL_SCOPES) {
+  for (const scope of GOOGLE_WORKSPACE_SCOPES) {
     provider.addScope(scope);
   }
   provider.setCustomParameters({ prompt: 'consent select_account' });
@@ -43,32 +65,34 @@ function createGoogleGmailProvider(): GoogleAuthProvider {
 }
 
 // In-memory OAuth access token cache (never stored in localStorage/sessionStorage)
-let cachedGmailAccessToken: string | null = null;
+let cachedWorkspaceAccessToken: string | null = null;
 
-export function getCachedGmailAccessToken(): string | null {
-  return cachedGmailAccessToken;
+export function getCachedWorkspaceAccessToken(): string | null {
+  return cachedWorkspaceAccessToken;
 }
 
-export function clearCachedGmailAccessToken(): void {
-  cachedGmailAccessToken = null;
+export function clearCachedWorkspaceAccessToken(): void {
+  cachedWorkspaceAccessToken = null;
 }
 
-export async function signInWithGoogleForGmail(): Promise<{
+export async function signInWithGoogleWorkspace(): Promise<{
   user: User;
   accessToken: string;
 }> {
-  const provider = createGoogleGmailProvider();
+  const provider = createGoogleWorkspaceProvider();
   const result = await signInWithPopup(auth, provider);
   const credential = GoogleAuthProvider.credentialFromResult(result);
   if (!credential?.accessToken) {
-    throw new Error('Google sign-in completed, but no Gmail OAuth access token was returned.');
+    throw new Error(
+      'Google sign-in completed, but no Google Workspace OAuth access token was returned.',
+    );
   }
-  cachedGmailAccessToken = credential.accessToken;
+  cachedWorkspaceAccessToken = credential.accessToken;
   return { user: result.user, accessToken: credential.accessToken };
 }
 
-export async function connectGmailToCurrentAccount(): Promise<string> {
-  const provider = createGoogleGmailProvider();
+export async function connectWorkspaceToCurrentAccount(): Promise<string> {
+  const provider = createGoogleWorkspaceProvider();
   const current = auth.currentUser;
 
   try {
@@ -79,9 +103,9 @@ export async function connectGmailToCurrentAccount(): Promise<string> {
         : await linkWithPopup(current, provider);
       const credential = GoogleAuthProvider.credentialFromResult(result);
       if (!credential?.accessToken) {
-        throw new Error('Could not obtain Gmail OAuth access token.');
+        throw new Error('Could not obtain Google Workspace OAuth access token.');
       }
-      cachedGmailAccessToken = credential.accessToken;
+      cachedWorkspaceAccessToken = credential.accessToken;
       return credential.accessToken;
     }
   } catch (err) {
@@ -90,17 +114,22 @@ export async function connectGmailToCurrentAccount(): Promise<string> {
       const result = await signInWithPopup(auth, provider);
       const credential = GoogleAuthProvider.credentialFromResult(result);
       if (!credential?.accessToken) {
-        throw new Error('Could not obtain Gmail OAuth access token.');
+        throw new Error('Could not obtain Google Workspace OAuth access token.');
       }
-      cachedGmailAccessToken = credential.accessToken;
+      cachedWorkspaceAccessToken = credential.accessToken;
       return credential.accessToken;
     }
     throw err;
   }
 
-  const res = await signInWithGoogleForGmail();
+  const res = await signInWithGoogleWorkspace();
   return res.accessToken;
 }
+
+export const getCachedGmailAccessToken = getCachedWorkspaceAccessToken;
+export const clearCachedGmailAccessToken = clearCachedWorkspaceAccessToken;
+export const signInWithGoogleForGmail = signInWithGoogleWorkspace;
+export const connectGmailToCurrentAccount = connectWorkspaceToCurrentAccount;
 
 export enum OperationType {
   CREATE = 'create',

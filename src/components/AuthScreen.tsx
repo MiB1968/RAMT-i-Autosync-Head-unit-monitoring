@@ -1,23 +1,23 @@
 import React, { useState } from 'react';
 import {
+  AlertCircle,
+  ArrowLeft,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  Lock,
+  Mail,
+  User as UserIcon,
+} from 'lucide-react';
+import {
   createUserWithEmailAndPassword,
   sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   updateProfile,
 } from 'firebase/auth';
-import {
-  AlertCircle,
-  ArrowLeft,
-  CheckCircle2,
-  Eye,
-  EyeOff,
-  Loader2,
-  Lock,
-  Mail,
-  User as UserIcon,
-} from 'lucide-react';
 import { auth, signInWithGoogleForGmail } from '../firebase';
+import { Button, Card, Field, Input } from '../ui';
 import { GoogleSignInButton } from './GoogleSignInButton';
 import { RamtiLogo } from './RamtiLogo';
 
@@ -158,26 +158,23 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   };
 
   return (
-    <div className="min-h-screen carbon-surface text-slate-100 flex flex-col justify-center px-4 py-8">
-      <div className="w-full max-w-md mx-auto">
-        <button
-          type="button"
-          onClick={onBackToIntro}
-          className="mb-6 inline-flex items-center gap-2 text-sm text-slate-400 hover:text-slate-100 transition-colors cursor-pointer"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          <span>Back to Introduction</span>
-        </button>
+    <div className="app-bg app-weave relative flex min-h-dvh flex-col justify-center px-4 py-6 [@media(max-height:520px)]:justify-start [@media(max-height:520px)]:py-3">
+      <div className="relative z-10 mx-auto w-full max-w-md">
+        <div className="mb-4">
+          <Button variant="ghost" size="sm" icon={ArrowLeft} onClick={onBackToIntro}>
+            Back to Introduction
+          </Button>
+        </div>
 
-        <div className="rounded-2xl border border-slate-700/60 bg-[#0F1520]/95 p-6 sm:p-8 shadow-2xl">
-          <div className="flex flex-col items-center text-center mb-6">
+        <Card glass className="p-6 shadow-e2">
+          <div className="mb-5 flex flex-col items-center text-center">
             <RamtiLogo customLogoUrl={customLogoUrl} size="lg" />
-            <h1 className="mt-4 font-display text-2xl font-bold text-white">
+            <h1 className="mt-3 font-display text-[1.25rem] font-semibold text-ink">
               {mode === 'login' && 'Driver Sign In'}
               {mode === 'register' && 'Create RAMTi Account'}
               {mode === 'reset' && 'Reset Password'}
             </h1>
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-body text-ink-2 [text-wrap:pretty]">
               {mode === 'login' && 'Access your vehicles, live OBD2 telemetry, and session history.'}
               {mode === 'register' && 'Register to sync vehicle profiles and monitoring logs securely.'}
               {mode === 'reset' && 'Receive a Firebase password recovery link via email.'}
@@ -187,9 +184,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           {error && (
             <div
               role="alert"
-              className="mb-5 flex items-start gap-2.5 rounded-xl border border-red-500/40 bg-red-950/50 p-3.5 text-xs text-red-200"
+              className="mb-4 flex items-start gap-2.5 rounded-md border border-danger/35 bg-danger-soft p-3 text-body text-danger"
             >
-              <AlertCircle className="h-4 w-4 text-red-400 shrink-0 mt-0.5" />
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{error}</span>
             </div>
           )}
@@ -197,22 +194,19 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           {notice && (
             <div
               role="status"
-              className="mb-5 flex items-start gap-2.5 rounded-xl border border-emerald-500/40 bg-emerald-950/50 p-3.5 text-xs text-emerald-200"
+              className="mb-4 flex items-start gap-2.5 rounded-md border border-ok/35 bg-ok-soft p-3 text-body text-ok"
             >
-              <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{notice}</span>
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+          <form onSubmit={handleSubmit} className="space-y-3" noValidate>
             {mode === 'register' && (
-              <div>
-                <label htmlFor="auth-name" className="block text-xs font-medium text-slate-300 mb-1.5">
-                  Full Name / Driver Name
-                </label>
+              <Field label="Full Name / Driver Name" htmlFor="auth-name">
                 <div className="relative">
-                  <UserIcon className="h-4 w-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <input
+                  <UserIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3" />
+                  <Input
                     id="auth-name"
                     type="text"
                     autoComplete="name"
@@ -220,20 +214,17 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                     onChange={(e) => setDisplayName(e.target.value)}
                     placeholder="Ruben"
                     maxLength={80}
-                    className="w-full rounded-xl border border-slate-700 bg-[#080C14] pl-10 pr-4 py-3 text-sm text-white placeholder-slate-500 focus:border-blue-500 focus:outline-none"
+                    className="pl-10"
                     required
                   />
                 </div>
-              </div>
+              </Field>
             )}
 
-            <div>
-              <label htmlFor="auth-email" className="block text-xs font-medium text-slate-300 mb-1.5">
-                Email Address
-              </label>
+            <Field label="Email Address" htmlFor="auth-email">
               <div className="relative">
-                <Mail className="h-4 w-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
+                <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3" />
+                <Input
                   id="auth-email"
                   type="email"
                   autoComplete="email"
@@ -241,111 +232,109 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="driver@ramti.com"
                   maxLength={254}
-                  className="w-full rounded-xl border border-slate-700 bg-[#080C14] pl-10 pr-4 py-3 text-sm text-white placeholder-slate-500 focus:border-blue-500 focus:outline-none"
+                  className="pl-10"
                   required
                 />
               </div>
-            </div>
+            </Field>
 
             {mode !== 'reset' && (
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label htmlFor="auth-password" className="block text-xs font-medium text-slate-300">
-                    Password
-                  </label>
-                  {mode === 'login' && (
+              <Field
+                label="Password"
+                htmlFor="auth-password"
+                aside={
+                  mode === 'login' ? (
                     <button
                       type="button"
                       onClick={() => switchMode('reset')}
-                      className="text-xs text-cyan-400 hover:text-cyan-300 cursor-pointer"
+                      className="cursor-pointer text-micro normal-case tracking-normal text-accent hover:underline"
                     >
                       Forgot password?
                     </button>
-                  )}
-                </div>
+                  ) : undefined
+                }
+              >
                 <div className="relative">
-                  <Lock className="h-4 w-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <input
+                  <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3" />
+                  <Input
                     id="auth-password"
                     type={showPassword ? 'text' : 'password'}
                     autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="At least 6 characters"
-                    className="w-full rounded-xl border border-slate-700 bg-[#080C14] pl-10 pr-11 py-3 text-sm text-white placeholder-slate-500 focus:border-blue-500 focus:outline-none"
+                    className="pl-10 pr-11"
                     required
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-slate-400 hover:text-slate-200 cursor-pointer"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer rounded-sm p-2 text-ink-3 hover:text-ink"
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
                 </div>
-              </div>
+              </Field>
             )}
 
             {mode === 'register' && (
-              <div>
-                <label htmlFor="auth-confirm" className="block text-xs font-medium text-slate-300 mb-1.5">
-                  Confirm Password
-                </label>
+              <Field label="Confirm Password" htmlFor="auth-confirm">
                 <div className="relative">
-                  <Lock className="h-4 w-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <input
+                  <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3" />
+                  <Input
                     id="auth-confirm"
                     type={showPassword ? 'text' : 'password'}
                     autoComplete="new-password"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Re-enter password"
-                    className="w-full rounded-xl border border-slate-700 bg-[#080C14] pl-10 pr-4 py-3 text-sm text-white placeholder-slate-500 focus:border-blue-500 focus:outline-none"
+                    className="pl-10"
                     required
                   />
                 </div>
-              </div>
+              </Field>
             )}
 
-            <button
+            <Button
               type="submit"
-              disabled={loading || googleLoading}
-              className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-500 disabled:opacity-60 transition-colors cursor-pointer"
+              variant="primary"
+              fullWidth
+              loading={loading}
+              disabled={googleLoading}
+              className="mt-2"
             >
-              {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-              <span>
-                {mode === 'login' && (loading ? 'Signing In...' : 'Sign In to Cockpit')}
-                {mode === 'register' && (loading ? 'Creating Account...' : 'Create Account')}
-                {mode === 'reset' && (loading ? 'Sending Reset Link...' : 'Send Recovery Email')}
-              </span>
-            </button>
+              {mode === 'login' && (loading ? 'Signing In...' : 'Sign In to Cockpit')}
+              {mode === 'register' && (loading ? 'Creating Account...' : 'Create Account')}
+              {mode === 'reset' && (loading ? 'Sending Reset Link...' : 'Send Recovery Email')}
+            </Button>
           </form>
 
           {mode !== 'reset' && (
-            <div className="mt-5 space-y-3">
-              <div className="relative flex items-center justify-center text-[11px] text-slate-500">
-                <span className="h-px flex-1 bg-slate-800" />
+            <div className="mt-4 space-y-3">
+              <div className="relative flex items-center justify-center text-micro normal-case tracking-normal text-ink-3">
+                <span className="h-px flex-1 bg-line" />
                 <span className="px-3">or continue with Google &amp; Gmail</span>
-                <span className="h-px flex-1 bg-slate-800" />
+                <span className="h-px flex-1 bg-line" />
               </div>
               <div className="flex justify-center">
                 <GoogleSignInButton
                   onClick={() => void handleGoogleSignIn()}
                   loading={googleLoading}
+                  className="w-full"
                 />
               </div>
             </div>
           )}
 
-          <div className="mt-6 pt-5 border-t border-slate-800 text-center text-xs text-slate-400">
+          <div className="mt-5 border-t border-line pt-4 text-center text-body text-ink-2">
             {mode === 'login' && (
               <span>
                 New to RAMTi AUTOSYNC?{' '}
                 <button
                   type="button"
                   onClick={() => switchMode('register')}
-                  className="font-semibold text-cyan-400 hover:text-cyan-300 cursor-pointer"
+                  className="cursor-pointer font-semibold text-accent hover:underline"
                 >
                   Create an account
                 </button>
@@ -357,7 +346,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 <button
                   type="button"
                   onClick={() => switchMode('login')}
-                  className="font-semibold text-cyan-400 hover:text-cyan-300 cursor-pointer"
+                  className="cursor-pointer font-semibold text-accent hover:underline"
                 >
                   Sign in here
                 </button>
@@ -369,14 +358,14 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 <button
                   type="button"
                   onClick={() => switchMode('login')}
-                  className="font-semibold text-cyan-400 hover:text-cyan-300 cursor-pointer"
+                  className="cursor-pointer font-semibold text-accent hover:underline"
                 >
                   Return to login
                 </button>
               </span>
             )}
           </div>
-        </div>
+        </Card>
       </div>
     </div>
   );

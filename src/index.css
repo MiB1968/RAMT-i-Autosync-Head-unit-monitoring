@@ -1,57 +1,599 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+/*
+===========================================================================
+  RAMTi AUTOSYNC — DESIGN SYSTEM
+  Concept 1 "Premium Automotive" is the single system:
+    carbon-dark layers · one blue accent · green = connected · amber = caution
+    condensed uppercase micro-labels · tabular mono numerals
+  Concept 3 (glass edge + soft glow) and Concept 2 (gauge arcs) are borrowed
+  ONLY for instrument surfaces.
+
+  Layer 1  --skin-*   raw palette. Swapped per theme via [data-theme].
+  Layer 2  @theme inline  Tailwind tokens. Components only ever use layer 2.
+===========================================================================
+*/
+
+/* ---------------------------------------------------------------------------
+   LAYER 1 — raw skin variables
+   Theme 1 is the shipped default. Themes 2-5 override the same names, so no
+   component is aware of them.
+--------------------------------------------------------------------------- */
+:root {
+  /* Surfaces */
+  --skin-bg: #05070b;
+  --skin-bg-image: radial-gradient(120% 80% at 12% -10%, rgba(47, 107, 255, 0.14), transparent 62%),
+    radial-gradient(90% 70% at 100% 110%, rgba(34, 211, 238, 0.07), transparent 58%);
+  --skin-surface: #0b1017;
+  --skin-raised: #111926;
+  --skin-inset: #070b11;
+
+  /* Hairlines */
+  --skin-line: rgba(148, 163, 184, 0.16);
+  --skin-line-strong: rgba(148, 163, 184, 0.32);
+
+  /* Type */
+  --skin-ink: #e8eef6;
+  --skin-ink-2: #98a6b8;
+  --skin-ink-3: #66748a;
+
+  /* One accent */
+  --skin-accent: #2f6bff;
+  --skin-accent-hover: #4a80ff;
+  --skin-accent-fg: #ffffff;
+  --skin-accent-soft: rgba(47, 107, 255, 0.14);
+  --skin-accent-line: rgba(47, 107, 255, 0.42);
+
+  /* Semantic status */
+  --skin-ok: #22c55e;
+  --skin-ok-soft: rgba(34, 197, 94, 0.12);
+  --skin-warn: #f5a524;
+  --skin-warn-soft: rgba(245, 165, 36, 0.12);
+  --skin-danger: #ef4444;
+  --skin-danger-soft: rgba(239, 68, 68, 0.12);
+  --skin-danger-fg: #ffffff;
+
+  /* Chart series (never used for UI chrome) */
+  --skin-series-1: #3b82f6;
+  --skin-series-2: #22d3ee;
+  --skin-series-3: #22c55e;
+  --skin-series-4: #f5a524;
+
+  /* Elevation + glow */
+  --skin-shadow-e1: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 1px 2px rgba(0, 0, 0, 0.45);
+  --skin-shadow-e2: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 16px 40px -24px rgba(0, 0, 0, 0.9);
+  --skin-shadow-glow: 0 0 0 1px rgba(47, 107, 255, 0.22), 0 0 28px -8px rgba(47, 107, 255, 0.55);
+  --skin-glass-top: rgba(255, 255, 255, 0.08);
+  --skin-weave: 0.012;
+
+  /* Gauge hardware & brand artwork */
+  --skin-bezel-1: #2a3444;
+  --skin-bezel-2: #0d121a;
+  --skin-tick: rgba(168, 184, 206, 0.34);
+  --skin-tick-major: #d9e4f2;
+  --skin-needle: #f1f6ff;
+  --skin-accent-2: #58d0ff;
+
+  --brand-chrome-1: #f8fafc;
+  --brand-chrome-2: #94a3b8;
+  --brand-chrome-3: #e2e8f0;
+  --brand-chrome-4: #475569;
+  --brand-blue-1: #38bdf8;
+  --brand-blue-2: #2563eb;
+  --brand-blue-3: #06b6d4;
+  --brand-bezel-1: #162032;
+  --brand-bezel-2: #070a0f;
+}
+
+/* Theme 2 — Futuristic Cockpit: cyan-forward instrument glow + precision grid */
+:root[data-theme="cockpit"] {
+  --skin-bg: #030911;
+  --skin-surface: #071322;
+  --skin-raised: #0b1c31;
+  --skin-inset: #050d18;
+  --skin-line: rgba(45, 226, 255, 0.22);
+  --skin-line-strong: rgba(45, 226, 255, 0.42);
+  --skin-accent: #00d2ff;
+  --skin-accent-2: #67f0ff;
+  --skin-accent-hover: #42e0ff;
+  --skin-accent-soft: rgba(0, 210, 255, 0.14);
+  --skin-accent-line: rgba(0, 210, 255, 0.48);
+  --skin-bezel-1: #0c4b66;
+  --skin-bezel-2: #04101b;
+  --skin-tick: rgba(103, 240, 255, 0.32);
+  --skin-tick-major: #c9fbff;
+  --skin-needle: #67f0ff;
+  --skin-shadow-glow: 0 0 0 1px rgba(0, 210, 255, 0.28), 0 0 32px -6px rgba(0, 210, 255, 0.6);
+  --skin-bg-image: radial-gradient(110% 75% at 50% -15%, rgba(0, 210, 255, 0.22), transparent 60%),
+    radial-gradient(85% 65% at 100% 105%, rgba(47, 107, 255, 0.14), transparent 55%),
+    linear-gradient(rgba(0, 210, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 210, 255, 0.04) 1px, transparent 1px);
+  --skin-weave: 0;
+}
+
+/* Theme 3 — Glass Technology: frosted translucent panels, atmospheric bloom */
+:root[data-theme="glass"] {
+  --skin-bg: #070d1c;
+  --skin-surface: rgba(20, 32, 54, 0.66);
+  --skin-raised: rgba(30, 46, 76, 0.78);
+  --skin-inset: rgba(10, 18, 34, 0.68);
+  --skin-glass-top: rgba(255, 255, 255, 0.22);
+  --skin-line: rgba(200, 224, 255, 0.22);
+  --skin-line-strong: rgba(200, 224, 255, 0.4);
+  --skin-accent: #4a90ff;
+  --skin-accent-2: #90e0ff;
+  --skin-accent-hover: #67a4ff;
+  --skin-bezel-1: #3b5178;
+  --skin-bezel-2: #111b2e;
+  --skin-tick: rgba(210, 228, 255, 0.34);
+  --skin-tick-major: #f0f6ff;
+  --skin-needle: #ffffff;
+  --skin-shadow-glow: 0 0 0 1px rgba(144, 224, 255, 0.26), 0 0 38px -10px rgba(74, 144, 255, 0.55);
+  --skin-bg-image: radial-gradient(62% 55% at 14% 12%, rgba(74, 144, 255, 0.26), transparent 65%),
+    radial-gradient(55% 55% at 88% 82%, rgba(56, 189, 248, 0.2), transparent 65%),
+    radial-gradient(45% 45% at 54% 48%, rgba(129, 140, 248, 0.14), transparent 70%);
+  --skin-weave: 0;
+}
+
+/* Theme 4 — Professional Minimal: quiet elevation, zero glow */
+:root[data-theme="minimal"] {
+  --skin-surface: #0e131b;
+  --skin-raised: #141b26;
+  --skin-inset: #090d14;
+  --skin-shadow-glow: 0 0 0 1px rgba(148, 163, 184, 0.22);
+  --skin-bg-image: none;
+  --skin-weave: 0;
+  --skin-accent-2: #60a5fa;
+  --skin-accent-soft: rgba(47, 107, 255, 0.1);
+  --skin-bezel-1: #334155;
+  --skin-bezel-2: #111827;
+}
+
+/* Theme 5 — Digital Racing: red accent, tight glow, carbon crosshatch */
+:root[data-theme="racing"] {
+  --skin-bg: #08080a;
+  --skin-surface: #111115;
+  --skin-raised: #18181e;
+  --skin-inset: #09090c;
+  --skin-line: rgba(255, 255, 255, 0.14);
+  --skin-line-strong: rgba(255, 255, 255, 0.28);
+  --skin-accent: #e5342e;
+  --skin-accent-2: #ff6a63;
+  --skin-accent-hover: #f04b45;
+  --skin-accent-soft: rgba(229, 52, 46, 0.15);
+  --skin-accent-line: rgba(229, 52, 46, 0.48);
+  --skin-series-1: #ef4444;
+  --skin-bezel-1: #5a1a17;
+  --skin-bezel-2: #0a0a0c;
+  --skin-tick: rgba(200, 210, 225, 0.35);
+  --skin-tick-major: #ffffff;
+  --skin-needle: #ffffff;
+  --skin-shadow-glow: 0 0 0 1px rgba(229, 52, 46, 0.28), 0 0 26px -8px rgba(229, 52, 46, 0.55);
+  --skin-bg-image: radial-gradient(90% 55% at 50% -10%, rgba(229, 52, 46, 0.22), transparent 62%);
+  --skin-weave: 0.032;
+}
+
+/* Daylight mode — same token names, light palette */
+:root:not(.dark) {
+  --skin-bg: #eef1f6;
+  --skin-bg-image: radial-gradient(120% 80% at 12% -10%, rgba(47, 107, 255, 0.08), transparent 62%);
+  --skin-surface: #ffffff;
+  --skin-raised: #f8fafc;
+  --skin-inset: #f1f4f9;
+  --skin-line: #dfe5ee;
+  --skin-line-strong: #c6d0dd;
+  --skin-ink: #0b1420;
+  --skin-ink-2: #46586c;
+  --skin-ink-3: #64748b;
+  --skin-accent: #1f5ae0;
+  --skin-accent-2: #2563eb;
+  --skin-accent-hover: #1749c2;
+  --skin-accent-soft: rgba(31, 90, 224, 0.1);
+  --skin-accent-line: rgba(31, 90, 224, 0.35);
+  --skin-ok: #12924f;
+  --skin-ok-soft: rgba(18, 146, 79, 0.1);
+  --skin-warn: #a86300;
+  --skin-warn-soft: rgba(168, 99, 0, 0.1);
+  --skin-danger: #c62828;
+  --skin-danger-soft: rgba(198, 40, 40, 0.08);
+  --skin-shadow-e1: 0 1px 2px rgba(15, 30, 50, 0.06), 0 0 0 1px rgba(15, 30, 50, 0.02) inset;
+  --skin-shadow-e2: 0 18px 40px -28px rgba(15, 30, 50, 0.4);
+  --skin-shadow-glow: 0 0 0 1px rgba(31, 90, 224, 0.18), 0 0 20px -10px rgba(31, 90, 224, 0.4);
+  --skin-glass-top: rgba(255, 255, 255, 0.9);
+  --skin-weave: 0;
+  --skin-bezel-1: #cbd5e1;
+  --skin-bezel-2: #94a3b8;
+  --skin-tick: rgba(71, 85, 105, 0.35);
+  --skin-tick-major: #0f172a;
+  --skin-needle: #0f172a;
+  --brand-bezel-1: #e6ebf2;
+  --brand-bezel-2: #dfe5ee;
+  --brand-chrome-1: #64748b;
+  --brand-chrome-2: #475569;
+  --brand-chrome-3: #94a3b8;
+  --brand-chrome-4: #334155;
+}
+
+/* Daylight mode preserves per-skin accent identity without sacrificing contrast */
+:root:not(.dark)[data-theme="cockpit"] {
+  --skin-accent: #0284c7;
+  --skin-accent-2: #0ea5e9;
+  --skin-accent-hover: #0369a1;
+  --skin-accent-soft: rgba(2, 132, 199, 0.1);
+  --skin-accent-line: rgba(2, 132, 199, 0.35);
+  --skin-shadow-glow: 0 0 0 1px rgba(2, 132, 199, 0.2), 0 0 20px -10px rgba(2, 132, 199, 0.35);
+  --skin-bg-image: radial-gradient(110% 75% at 50% -15%, rgba(2, 132, 199, 0.1), transparent 60%),
+    linear-gradient(rgba(2, 132, 199, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(2, 132, 199, 0.04) 1px, transparent 1px);
+}
+
+:root:not(.dark)[data-theme="glass"] {
+  --skin-surface: rgba(255, 255, 255, 0.72);
+  --skin-raised: rgba(248, 250, 252, 0.84);
+  --skin-inset: rgba(241, 245, 249, 0.72);
+  --skin-bg-image: radial-gradient(62% 55% at 14% 12%, rgba(59, 130, 246, 0.14), transparent 65%),
+    radial-gradient(55% 55% at 88% 82%, rgba(14, 165, 233, 0.12), transparent 65%);
+}
+
+:root:not(.dark)[data-theme="minimal"] {
+  --skin-bg-image: none;
+  --skin-shadow-glow: 0 0 0 1px #dfe5ee;
+}
+
+:root:not(.dark)[data-theme="racing"] {
+  --skin-accent: #c62828;
+  --skin-accent-2: #dc2626;
+  --skin-accent-hover: #b71c1c;
+  --skin-accent-soft: rgba(198, 40, 40, 0.1);
+  --skin-accent-line: rgba(198, 40, 40, 0.35);
+  --skin-series-1: #dc2626;
+  --skin-shadow-glow: 0 0 0 1px rgba(198, 40, 40, 0.2), 0 0 20px -10px rgba(198, 40, 40, 0.35);
+}
+
+/* ---------------------------------------------------------------------------
+   LAYER 2 — Tailwind tokens (the only names components may use)
+--------------------------------------------------------------------------- */
+@theme inline {
+  /* Spacing scale: 4 / 8 / 12 / 16 / 24 -> p-1 p-2 p-3 p-4 p-6 */
+  --spacing: 4px;
+
+  /* Type scale: strictly four sizes */
+  --text-micro: 0.625rem; /* 10px — condensed micro-label */
+  --text-micro--line-height: 1.4;
+  --text-micro--letter-spacing: 0.14em;
+
+  --text-body: 0.75rem; /* 12px — body + controls */
+  --text-body--line-height: 1.5;
+
+  --text-title: 1rem;
+  --text-title--line-height: 1.3;
+  --text-title--letter-spacing: -0.01em;
+
+  --text-metric: 1.75rem; /* 28px — readings + hero numerals */
+  --text-metric--line-height: 1;
+  --text-metric--letter-spacing: -0.02em;
+
+  /* Radii: strictly three */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+
+  /* Families */
+  --font-display: "Outfit", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  /* Semantic colour */
+  --color-bg: var(--skin-bg);
+  --color-surface: var(--skin-surface);
+  --color-raised: var(--skin-raised);
+  --color-inset: var(--skin-inset);
+  --color-line: var(--skin-line);
+  --color-line-strong: var(--skin-line-strong);
+  --color-ink: var(--skin-ink);
+  --color-ink-2: var(--skin-ink-2);
+  --color-ink-3: var(--skin-ink-3);
+  --color-accent: var(--skin-accent);
+  --color-accent-hover: var(--skin-accent-hover);
+  --color-accent-fg: var(--skin-accent-fg);
+  --color-accent-soft: var(--skin-accent-soft);
+  --color-accent-line: var(--skin-accent-line);
+  --color-ok: var(--skin-ok);
+  --color-ok-soft: var(--skin-ok-soft);
+  --color-warn: var(--skin-warn);
+  --color-warn-soft: var(--skin-warn-soft);
+  --color-danger: var(--skin-danger);
+  --color-danger-soft: var(--skin-danger-soft);
+  --color-danger-fg: var(--skin-danger-fg);
+  --color-series-1: var(--skin-series-1);
+  --color-series-2: var(--skin-series-2);
+  --color-series-3: var(--skin-series-3);
+  --color-series-4: var(--skin-series-4);
+
+  /* Elevation + glow */
+  --shadow-e1: var(--skin-shadow-e1);
+  --shadow-e2: var(--skin-shadow-e2);
+  --shadow-glow: var(--skin-shadow-glow);
+}
+
+/* ---------------------------------------------------------------------------
+   BASE
+--------------------------------------------------------------------------- */
 @layer base {
   :root {
-    --font-display: 'Outfit', system-ui, sans-serif;
-    --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
-    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    color-scheme: dark;
+  }
+
+  :root:not(.dark) {
+    color-scheme: light;
+  }
+
+  * {
+    border-color: var(--color-line);
+  }
+
+  html,
+  body {
+    height: 100%;
   }
 
   body {
+    margin: 0;
     font-family: var(--font-sans);
+    background-color: var(--color-bg);
+    color: var(--color-ink);
+    -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
+    font-size: var(--text-body);
+    line-height: 1.5;
   }
 
-  h1, h2, h3, .font-display {
+  #root {
+    min-height: 100dvh;
+    isolation: isolate;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
     font-family: var(--font-display);
+    font-weight: 600;
+    margin: 0;
   }
 
-  .font-mono-tabular {
-    font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums;
+  /* Focus ring: one consistent treatment across every control */
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  input,
+  select,
+  textarea,
+  button {
+    font: inherit;
+    color: inherit;
+  }
+
+  ::selection {
+    background: var(--color-accent-soft);
+    color: var(--color-ink);
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-line-strong);
+    border-radius: 999px;
   }
 }
 
-.carbon-surface {
-  background-color: #070a0f;
-  background-image:
-    radial-gradient(circle at 18% 12%, rgba(37, 99, 235, 0.14), transparent 42%),
-    radial-gradient(circle at 82% 85%, rgba(6, 182, 212, 0.08), transparent 40%),
-    repeating-linear-gradient(
+/* ---------------------------------------------------------------------------
+   UTILITIES (hand-written, token-only)
+--------------------------------------------------------------------------- */
+
+/* Carbon body wash: base + soft accent pools / technical grid */
+.app-bg {
+  background-color: var(--color-bg);
+  background-image: var(--skin-bg-image);
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+:root[data-theme="cockpit"] .app-bg {
+  background-repeat: no-repeat, no-repeat, repeat, repeat;
+  background-size: cover, cover, 34px 34px, 34px 34px;
+}
+
+:root:not(.dark)[data-theme="cockpit"] .app-bg {
+  background-repeat: no-repeat, repeat, repeat;
+  background-size: cover, 34px 34px, 34px 34px;
+}
+
+/* Woven carbon weave, kept very low contrast */
+.app-weave::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: var(--skin-weave);
+  background-image: repeating-linear-gradient(
       45deg,
-      rgba(255, 255, 255, 0.018) 0px,
-      rgba(255, 255, 255, 0.018) 2px,
-      transparent 2px,
-      transparent 6px
+      #ffffff 0 1px,
+      transparent 1px 6px
     ),
-    repeating-linear-gradient(
-      -45deg,
-      rgba(255, 255, 255, 0.014) 0px,
-      rgba(255, 255, 255, 0.014) 2px,
-      transparent 2px,
-      transparent 6px
-    );
+    repeating-linear-gradient(-45deg, #ffffff 0 1px, transparent 1px 6px);
 }
 
-.light-surface {
-  background-color: #f3f5f8;
-  background-image:
-    radial-gradient(circle at 18% 12%, rgba(37, 99, 235, 0.06), transparent 45%);
+/* Glass edge: hairline top highlight used on raised instrument panels */
+.glass-edge {
+  box-shadow: inset 0 1px 0 var(--skin-glass-top), var(--shadow-e1);
+}
+
+/* Instrument surface: glass edge + arc glow */
+.instrument {
+  background: radial-gradient(120% 100% at 50% 0%, var(--color-accent-soft), transparent 68%),
+    var(--color-surface);
+  box-shadow: var(--shadow-e1), var(--shadow-glow);
+}
+
+/* Skin-responsive card surface behaviors */
+:root[data-theme="glass"] .skin-card {
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+}
+
+:root[data-theme="racing"] .skin-card {
+  clip-path: polygon(0 10px, 10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
+  border-radius: 2px;
+  border-top: 2px solid var(--color-accent);
+}
+
+:root[data-theme="racing"] .skin-brand {
+  font-style: italic;
+}
+
+/* Metallic chrome RAMTi lettering */
+.brand-metallic {
+  background: linear-gradient(180deg, #ffffff 0%, #c7d2e0 54%, #8996a8 78%, #eef4fb 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+:root:not(.dark) .brand-metallic {
+  background: linear-gradient(180deg, #0f172a 0%, #334155 58%, #1e293b 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Tabular numerals for every reading */
+.tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* Micro label: condensed uppercase */
+.micro {
+  font-family: var(--font-sans);
+  font-size: var(--text-micro);
+  line-height: 1.4;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+/* Safe-area aware paddings for the fixed dock */
+.pb-safe {
+  padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+}
+
+.dock-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* Hide scrollbars on horizontal strips */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Switch built on a real checkbox, so semantics survive the restyle */
+.switch {
+  appearance: none;
+  width: 40px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--color-line-strong);
+  position: relative;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+  flex: none;
+}
+
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--color-surface);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  transition: transform 0.15s ease;
+}
+
+.switch:checked {
+  background: var(--color-accent);
+}
+
+.switch:checked::after {
+  transform: translateX(18px);
+  background: var(--color-accent-fg);
+}
+
+/* Range inputs: token track + accent thumb, both colour modes */
+input[type="range"] {
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--color-line-strong);
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  margin-top: -6px;
+  height: 16px;
+  width: 16px;
+  border-radius: 999px;
+  background: var(--color-accent);
+  border: 2px solid var(--color-surface);
+  box-shadow: 0 0 0 1px var(--color-accent-line);
+}
+
+input[type="range"]::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--color-line-strong);
+}
+
+input[type="range"]::-moz-range-thumb {
+  height: 14px;
+  width: 14px;
+  border: 2px solid var(--color-surface);
+  border-radius: 999px;
+  background: var(--color-accent);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
